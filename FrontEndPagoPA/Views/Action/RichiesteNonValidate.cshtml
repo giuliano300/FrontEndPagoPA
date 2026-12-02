@@ -36,7 +36,7 @@
             </div>
             <div class="row">
                 <div class="col-md-12">
-                    <ul class="archive-list-accepted__header">
+                    <ul class="archive-list-accepted__header installment-payment-table">
                         <li>Id</li>
                         <li>Codice fiscale</li>
                         <li>IUV</li>
@@ -45,9 +45,10 @@
                         <li>Rata</li>
                         <li>Data scadenza</li>
                         <li>Errore</li>
+                        <li class="text-center">Azioni</li>
                     </ul>
                     <div class="preload preload-mini"><i class='bx bx-loader bx-spin'></i><br /><p>Attendere caricamento in corso...</p></div>
-                    <div class="archive-list-accepted archive-list-not-validated"></div>
+                    <div class="archive-list-accepted archive-list-not-validated installment-payment-table"></div>
                 </div>
             </div>
             <div class="row">
@@ -72,4 +73,6 @@
     </div>
 </div>
 
+@await Html.PartialAsync("_MarkInstallmentPaidModal")
+<script src="~/js/private/ManualInstallmentPayment.js" asp-append-version="true"></script>
 <script src="~/js/private/RichiesteNonValidate.js" asp-append-version="true"></script>

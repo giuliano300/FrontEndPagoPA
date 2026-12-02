@@ -26,6 +26,11 @@ function CheckOperationTypeId(id) {
     return operationTypes[id] || '';
 }
 
+function EncodeEsitateHtml(value) {
+    const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+    return String(value == null ? '' : value).replace(/[&<>"']/g, character => entities[character]);
+}
+
 function DownloadList() {
     $('.preload').show();
 
@@ -197,6 +202,7 @@ function GetRichieste(r) {
                 li += "<li>" + expDateString + "</li>";
 
                 li += "<li><strong><i class='las la-check'></i>&nbsp;ESITATA</strong></li>";
+                li += "<li class='text-center'><button type='button' class='manual-payment-action' data-installment-id='" + EncodeEsitateHtml(r[i].id) + "' data-iuv='" + EncodeEsitateHtml(r[i].iuv) + "' aria-label='Segna come pagata' title='Segna come pagata'><i class='bx bx-check-circle'></i></button></li>";
 
 
                 li += "</ul>";
@@ -212,3 +218,7 @@ function GetRichieste(r) {
 
     $('.preload').hide();
 }
+
+window.ReloadManualPaymentList = function () {
+    GetRichiestePerPage(1, true);
+};

@@ -75,6 +75,16 @@ namespace FrontEndPagoPA.Service
             }, withBearer: true);
         }
 
+        public async Task<ResponseDto> MarkInstallmentPaid(int installmentId, DateTime paymentDate)
+        {
+            return await _baseService.SendAsync(new RequestDto()
+            {
+                ApiType = ApiType.POST,
+                Url = apiPagoPABase + $"/api/installment/{installmentId}/mark-paid",
+                Data = new { paymentDate }
+            }, withBearer: true);
+        }
+
         public async Task<ResponseDto> GetExpiredInstallmentsByOperation(int operationId)
         {
             return await _baseService.SendAsync(new RequestDto()

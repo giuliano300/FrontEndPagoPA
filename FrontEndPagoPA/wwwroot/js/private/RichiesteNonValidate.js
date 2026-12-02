@@ -96,6 +96,10 @@ function MostraRichiesteNonValidate(richieste) {
         html += '<li>' + CodificaHtmlNonValidati(rata) + '</li>';
         html += '<li>' + CodificaHtmlNonValidati(scadenza) + '</li>';
         html += "<li class='validation-status'><strong style='color:#EA5555;'><i class='las la-times'></i>&nbsp;NON VALIDATA</strong><small class='validation-error-message' title='" + erroreSicuro + "'>" + erroreSicuro + '</small></li>';
+        if (richiesta.paid === true)
+            html += "<li class='text-center'><span class='manual-payment-status'><i class='bx bx-check-circle'></i>Pagata</span></li>";
+        else
+            html += "<li class='text-center'><button type='button' class='manual-payment-action' data-installment-id='" + CodificaHtmlNonValidati(richiesta.id) + "' data-iuv='" + CodificaHtmlNonValidati(richiesta.iuv) + "' aria-label='Segna come pagata' title='Segna come pagata'><i class='bx bx-check-circle'></i></button></li>";
         html += '</ul>';
         contenitore.append(html);
     });
@@ -114,6 +118,10 @@ function CambiaElementiPerPaginaNonValidati(valore) {
     elementiPerPaginaNonValidati = Number(valore) || 100;
     CaricaRichiesteNonValidate(1, true);
 }
+
+window.ReloadManualPaymentList = function () {
+    CaricaRichiesteNonValidate(paginaCorrenteNonValidati, true);
+};
 
 $(function () {
     $('.preload').show();

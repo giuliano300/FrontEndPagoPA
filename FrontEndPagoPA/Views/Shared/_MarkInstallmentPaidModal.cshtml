@@ -1,0 +1,58 @@
+<div class="modal fade" id="manualPaymentModal" tabindex="-1" aria-labelledby="manualPaymentModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content manual-payment-modal">
+            <div class="modal-header manual-payment-modal__header">
+                <div class="manual-payment-modal__title">
+                    <span class="manual-payment-modal__icon"><i class='bx bx-check-shield'></i></span>
+                    <div>
+                        <span class="manual-payment-modal__eyebrow">Registrazione manuale</span>
+                        <h5 class="modal-title" id="manualPaymentModalLabel">Segna la rata come pagata</h5>
+                    </div>
+                </div>
+                <button type="button" class="manual-payment-modal__close" data-bs-dismiss="modal" aria-label="Chiudi">
+                    <i class='bx bx-x'></i>
+                </button>
+            </div>
+            <div class="modal-body manual-payment-modal__body">
+                <input type="hidden" id="manualPaymentInstallmentId" />
+                <div class="manual-payment-modal__iuv">
+                    <span>IUV</span>
+                    <strong id="manualPaymentIuv"></strong>
+                </div>
+
+                <div class="manual-payment-modal__warning" role="alert">
+                    <i class='bx bx-error-circle'></i>
+                    <div>
+                        <strong>Operazione importante</strong>
+                        <p>Il pagamento sarà registrato manualmente e non potrà essere annullato dal portale. Verifica con attenzione data e ora.</p>
+                    </div>
+                </div>
+
+                <div class="manual-payment-modal__fields">
+                    <label>
+                        <span>Data del pagamento</span>
+                        <input type="date" id="manualPaymentDate" required onchange="ValidateManualPayment()" />
+                    </label>
+                    <label>
+                        <span>Ora del pagamento</span>
+                        <input type="time" id="manualPaymentTime" required step="60" onchange="ValidateManualPayment()" />
+                    </label>
+                </div>
+
+                <label class="manual-payment-modal__confirmation">
+                    <input type="checkbox" id="manualPaymentConfirmed" onchange="ValidateManualPayment()" />
+                    <span><strong>Confermo di aver verificato il pagamento</strong><small>I dati inseriti sono corretti e corrispondono all’incasso ricevuto.</small></span>
+                </label>
+
+                <div id="manualPaymentMessage" class="manual-payment-modal__message" aria-live="polite"></div>
+            </div>
+            <div class="modal-footer manual-payment-modal__footer">
+                <button type="button" class="manual-payment-modal__cancel" data-bs-dismiss="modal">Annulla</button>
+                <button type="button" class="manual-payment-modal__confirm" id="confirmManualPayment" onclick="SubmitManualPayment()" disabled>
+                    <i class='bx bx-check-circle'></i>
+                    Conferma pagamento
+                </button>
+            </div>
+        </div>
+    </div>
+</div>

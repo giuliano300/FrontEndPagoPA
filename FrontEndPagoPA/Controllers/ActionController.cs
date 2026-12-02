@@ -114,6 +114,17 @@ namespace FrontEndPagoPA.Controllers
             return JsonConvert.SerializeObject(response);
         }
 
+        [HttpPost]
+        public async Task<string> MarkInstallmentPaid(int id, DateTime paymentDate)
+        {
+            var response = await _actionService.MarkInstallmentPaid(id, paymentDate);
+
+            if (!response.IsSuccess)
+                _logger.Error(response.Message);
+
+            return JsonConvert.SerializeObject(response);
+        }
+
         public async Task<string> GetExpiredInstallmentsByOperation(int operationId)
         {
             var response = await _actionService.GetExpiredInstallmentsByOperation(operationId);
