@@ -1,0 +1,34 @@
+@{
+    ViewBag.Title = "Cerca posizione";
+}
+
+<div class="row">
+    <div class="col-lg-12 fade-in">
+        <h4>Ricerca globale</h4>
+        <h1 id="global-search-title">Cerca posizione debitoria</h1>
+    </div>
+</div>
+
+<section class="global-search-page fade-in" aria-labelledby="global-search-title">
+    <div class="global-search-hero">
+        <div class="global-search-hero__heading">
+            <strong>Cerca per IUV o codice fiscale</strong>
+            <span>La ricerca include richieste in attesa, esitate, non validate e pagate.</span>
+        </div>
+
+        <form class="global-search-form" id="globalSearchForm" role="search" novalidate>
+            <label class="sr-only" for="globalSearchInput">IUV o codice fiscale</label>
+            <span class="global-search-form__icon" aria-hidden="true"><i class='bx bx-search'></i></span>
+            <input id="globalSearchInput" name="query" type="search" minlength="3" maxlength="100"
+                   autocomplete="off" placeholder="Inserisci IUV o codice fiscale" aria-describedby="globalSearchHint" />
+            <button type="button" class="global-search-form__clear" id="globalSearchClear" aria-label="Cancella ricerca" hidden><i class='bx bx-x'></i></button>
+            <button type="submit" class="global-search-form__submit">Cerca</button>
+        </form>
+        <p class="global-search-hint" id="globalSearchHint">Inserisci almeno 3 caratteri. Puoi aprire la ricerca da qualsiasi pagina con <kbd>Ctrl</kbd> + <kbd>K</kbd>.</p>
+    </div>
+
+    <div class="global-search-feedback" id="globalSearchFeedback" role="status" aria-live="polite"></div>
+    <div class="global-search-results" id="globalSearchResults" aria-label="Risultati della ricerca"></div>
+</section>
+
+<script src="~/js/private/GlobalSearch.js" asp-append-version="true"></script>

@@ -5,6 +5,7 @@ using FrontEndPagoPA.Models;
 using FrontEndPagoPA.Service;
 using FrontEndPagoPA.ViewModel;
 using log4net;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.JsonPatch.Operations;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Caching.Memory;
@@ -19,6 +20,7 @@ using System.Text;
 
 namespace FrontEndPagoPA.Controllers
 {
+    [Authorize]
     public class ActionController : Controller
     {
         private readonly TokenProvider _tokenProvider;
@@ -52,6 +54,69 @@ namespace FrontEndPagoPA.Controllers
         public IActionResult RichiesteNonValidate()
         {
             return View();
+        }
+
+        public IActionResult CercaPosizioni()
+        {
+            return View();
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> CercaPosizioniData(string query)
+        {
+            query = (query ?? string.Empty).Trim();
+            if (query.Length < 3)
+                return Json(new { IsSuccess = false, Message = "Inserisci almeno 3 caratteri." });
+
+            if (query.Length > 100)
+                return Json(new { IsSuccess = false, Message = "Il testo di ricerca è troppo lungo." });
+
+            Globals globals = new(_tokenProvider);
+            var token = globals.GetDeserializedToken();
+            var encodedQuery = Uri.EscapeDataString(query);
+            var iuvFilter = $"&iuv={encodedQuery}";
+            var taxCodeFilter = $"&codiceFiscale={encodedQuery}";
+
+            var searches = new[]
+            {
+                _actionService.GetInstallmentsAsync(token.sub, null, string.Empty, null, null, 1, 50, iuvFilter),
+                _actionService.GetInstallmentsAsync(token.sub, null, string.Empty, null, null, 1, 50, taxCodeFilter),
+                _actionService.GetNotValidatedInstallmentsAsync(1, 50, iuvFilter),
+                _actionService.GetNotValidatedInstallmentsAsync(1, 50, taxCodeFilter)
+            };
+
+            var responses = await Task.WhenAll(searches);
+            var successfulResponses = responses.Where(response => response is { IsSuccess: true, Result: not null }).ToList();
+
+            if (successfulResponses.Count == 0)
+            {
+                _logger.Error($"Global position search failed for query length {query.Length}.");
+                return Json(new { IsSuccess = false, Message = "La ricerca non è disponibile in questo momento. Riprova tra poco." });
+            }
+
+            var results = successfulResponses
+                .SelectMany(response => JsonConvert.DeserializeObject<List<GetInstallmentsResult>>(Convert.ToString(response.Result) ?? "[]") ?? new List<GetInstallmentsResult>())
+                .GroupBy(item => item.id)
+                .Select(group => group.OrderBy(item => item.valid == false ? 0 : 1).First())
+                .OrderByDescending(item => item.expirationDate)
+                .Select(item => new
+                {
+                    item.id,
+                    item.iuv,
+                    CodiceFiscale = item.codiceIdentificativoUnivocoPagatore,
+                    Nominativo = item.anagraficaPagatore,
+                    Importo = item.price,
+                    item.numeroRata,
+                    item.expirationDate,
+                    item.paymentDate,
+                    item.description,
+                    item.message,
+                    Stato = item.valid == false ? "Non validata" : item.paid == true ? "Pagata" : item.worked ? "Esitata" : "In attesa",
+                    StatoCodice = item.valid == false ? "invalid" : item.paid == true ? "paid" : item.worked ? "processed" : "pending"
+                })
+                .ToList();
+
+            return Json(new { IsSuccess = true, Result = results, Count = results.Count });
         }
 
         public async Task<string> GetRendicontazionePagamenti(int page = 1, int itemsPerPage = 100, bool paid = true, string nominativo = "", string dataInizio = "", string dataFine = "", string iuv = "", string codiceFiscale = "", string importoMin = "", string importoMax = "")

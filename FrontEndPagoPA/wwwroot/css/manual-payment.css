@@ -1,6 +1,6 @@
 .installment-payment-table.archive-list-accepted__header,
 .installment-payment-table.archive-list-accepted > ul {
-    grid-template-columns: 5% 13% 13% 11% 10% 8% 13% 17% 10% !important;
+    grid-template-columns: 5% 12% 14% 17% 9% 8% 12% 14% 9% !important;
     min-width: 1040px !important;
 }
 
@@ -211,10 +211,40 @@
 .manual-payment-modal__confirm.is-loading { cursor: wait; }
 
 @media (max-width: 575px) {
+    .installment-payment-table.responsive-list-table,
+    .installment-payment-table.responsive-list-table > ul {
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+    }
+    .installment-payment-table.responsive-list-table > ul {
+        grid-template-columns: 1fr !important;
+    }
     .manual-payment-modal__header,
     .manual-payment-modal__body { padding: 18px; }
     .manual-payment-modal__fields { grid-template-columns: 1fr; }
     .manual-payment-modal__footer { padding: 15px 18px 18px; }
     .manual-payment-modal__cancel,
     .manual-payment-modal__confirm { flex: 1 1 auto; }
+}
+
+@media (min-width: 576px) and (max-width: 1199px) {
+    .installment-payment-table.responsive-list-table,
+    .installment-payment-table.responsive-list-table > ul {
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+    }
+    .installment-payment-table.responsive-list-table > ul {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+}
+
+@media (min-width: 1200px) {
+    .installment-payment-table.archive-list-accepted__header,
+    .installment-payment-table.archive-list-accepted > ul {
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+    }
 }

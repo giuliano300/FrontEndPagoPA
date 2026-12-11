@@ -10,6 +10,7 @@ namespace FrontEndPagoPA.Models
         public string? iuv { get; set; }
         public decimal? price { get; set; }
         public bool? valid { get; set; }
+        public bool worked { get; set; }
         public int numeroRata { get; set; }
         public DateTime expirationDate { get; set; }
         public DateTime? paymentDate { get; set; }

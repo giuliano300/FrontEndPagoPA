@@ -35,6 +35,13 @@
         $('.header-create-menu').removeClass('is-open').find('.header-create-trigger').attr('aria-expanded', 'false');
     });
     $(document).on('keydown', function (event) {
+        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+            event.preventDefault();
+            const searchInput = document.getElementById('globalSearchInput');
+            if (searchInput) searchInput.focus();
+            else window.location.assign('/Action/CercaPosizioni');
+            return;
+        }
         if (event.key === 'Escape') {
             setMobileMenu(false);
             $('.header-create-menu').removeClass('is-open').find('.header-create-trigger').attr('aria-expanded', 'false').trigger('focus');
@@ -65,6 +72,43 @@
         $card.before($panel);
         $filterHeading.remove();
         $card.addClass('archive-table-card').prepend('<div class="archive-table-toolbar"><span class="archive-table-toolbar__icon" aria-hidden="true"><i class="bx bx-list-ul"></i></span><span><strong>Risultati</strong><small>Elenco aggiornato in base ai filtri applicati</small></span></div>');
+    });
+
+    /* Every list-based table becomes labelled cards at the same breakpoint as the mobile shell. */
+    const responsiveTables = [
+        ['.operations-history__header', '.operations-history'],
+        ['.archive-list-waiting__header', '.archive-list-waiting'],
+        ['.archive-list-accepted__header', '.archive-list-accepted'],
+        ['.archive-payments__header', '.archive-payments'],
+        ['.list-users_header', '.list-users'],
+        ['.csv-list__header', '.csv-list-body']
+    ];
+
+    responsiveTables.forEach(function (configuration) {
+        document.querySelectorAll(configuration[0]).forEach(function (header) {
+            const labels = Array.from(header.children).map(function (cell) {
+                return cell.textContent.trim();
+            });
+            const body = header.parentElement && header.parentElement.querySelector(configuration[1]);
+            if (!body) return;
+
+            header.classList.add('responsive-list-header');
+            body.classList.add('responsive-list-table');
+
+            const labelRows = function () {
+                Array.from(body.children).forEach(function (row) {
+                    if (row.tagName !== 'UL') return;
+                    Array.from(row.children).forEach(function (cell, index) {
+                        if (!cell.hasAttribute('data-label') && labels[index]) {
+                            cell.setAttribute('data-label', labels[index]);
+                        }
+                    });
+                });
+            };
+
+            labelRows();
+            new MutationObserver(labelRows).observe(body, { childList: true });
+        });
     });
 
     /* Recommended IUV option is presented first, visually and in reading order. */

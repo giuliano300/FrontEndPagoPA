@@ -27,30 +27,16 @@
     <link rel="stylesheet" href="~/css/basic.css" type="text/css" />
     <link rel="stylesheet" href="~/css/bootstrap.css" type="text/css" />
     <link rel="stylesheet" href="~/css/modern.css?ver=1.0" type="text/css" />
-    <link rel="stylesheet" href="~/css/shell-v5.css?ver=1.8" type="text/css" />
+    <link rel="stylesheet" href="~/css/shell-v5.css?ver=3.4" type="text/css" />
     <link rel="stylesheet" href="~/css/branding.css?ver=1.0" type="text/css" />
-    <link rel="stylesheet" href="~/css/manual-payment.css?ver=1.0" type="text/css" />
+    <link rel="stylesheet" href="~/css/manual-payment.css?ver=1.5" type="text/css" />
     <script type="text/javascript" src="~/lib/jquery/dist/jquery.min.js"></script>
     <link rel="https://cdnjs.cloudflare.com/ajax/libs/dropzone/5.5.1/dropzone.css" />
     <script src="https://cdnjs.cloudflare.com/ajax/libs/dropzone/5.5.1/dropzone.js"></script>
 </head>
 <body class="app-body">
     <a class="skip-link" href="#main-content">Vai al contenuto principale</a>
-    <div class="visible-mobile text-center">
-        <div class="container-fluid">
-            <div class="row">
-                <div class="col-xs-12 fade-in">
-                    <div class="not-supported">
-                        <i class="lar la-frown"></i>
-                        <h1>Dispositivo non supportato</h1>
-                        <p>Easy PagoPA è compatibile con dispositivi desktop che hanno una risoluzione minima di <strong>1280x800px</strong> </p>
-                        <img class="portal-brand-logo" src="/images/brand/PortalePagoPA_verticale_mono_blu.svg" alt="Portale PagoPA" />
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-    <div class="visible-desktop portal-app">
+    <div class="portal-app">
         <div class="container-fluid portal-container">
             <header class="header">
                 <div class="header-inner">
@@ -62,6 +48,9 @@
                         </div>
                     </div>
                     <div class="header-end">
+                        <a class="header-global-search" href="/Action/CercaPosizioni" aria-label="Cerca una posizione debitoria" title="Cerca posizione (Ctrl+K)">
+                            <i class='bx bx-search'></i><span>Cerca posizione</span><kbd>Ctrl K</kbd>
+                        </a>
                         <div class="header-create-menu">
                             <button class="header-primary-action header-create-trigger" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="header-create-options">
                                 <i class='bx bx-plus'></i><span>Nuova posizione</span><i class='bx bx-chevron-down header-create-chevron'></i>
@@ -118,6 +107,7 @@
                         <ul>
                             <li class="nav-label">Panoramica</li>
                             <li class="@(currentPath.Contains("/home/dashboard") ? "active" : "")"><i class='bx bxs-dashboard'></i><a href="/Home/Dashboard"> Dashboard</a></li>
+                            <li class="@(currentPath.Contains("cercaposizioni") ? "active" : "")"><i class='bx bx-search-alt'></i><a href="/Action/CercaPosizioni"> Cerca posizione</a></li>
                             <li class="nav-label nav-label--space">Gestione</li>
                             <li class="@(currentPath.StartsWith("/user") ? "active" : "")"><i class="bx bx-group"></i><a href="/User/UsersList"> Utenti</a></li>
                             <li class="has-sub @(currentPath.StartsWith("/iuv") ? "active open" : "")">
