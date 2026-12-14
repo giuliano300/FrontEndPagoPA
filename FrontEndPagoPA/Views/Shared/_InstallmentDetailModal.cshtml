@@ -1,0 +1,41 @@
+<div class="modal fade" id="installmentDetailModal" tabindex="-1" aria-labelledby="installmentDetailModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content record-detail-modal">
+            <div class="record-detail-modal__header">
+                <div class="record-detail-modal__heading">
+                    <span class="record-detail-modal__icon" aria-hidden="true"><i class='bx bx-receipt'></i></span>
+                    <div>
+                        <span class="record-detail-modal__eyebrow">Posizione debitoria</span>
+                        <h5 id="installmentDetailModalLabel">Dettaglio richiesta</h5>
+                    </div>
+                </div>
+                <button type="button" class="record-detail-modal__close" data-bs-dismiss="modal" aria-label="Chiudi">
+                    <i class='bx bx-x'></i>
+                </button>
+            </div>
+            <div class="modal-body record-detail-modal__body">
+                <div class="record-detail-modal__summary">
+                    <div><span>IUV</span><strong id="detailIuv">-</strong></div>
+                    <span id="detailStatus" class="payment-status">-</span>
+                </div>
+                <dl class="record-detail-grid">
+                    <div><dt>ID richiesta</dt><dd id="detailId">-</dd></div>
+                    <div><dt>Tipologia</dt><dd id="detailType">-</dd></div>
+                    <div><dt>IUR</dt><dd id="detailIur">-</dd></div>
+                    <div><dt>Banca / PSP</dt><dd id="detailPsp">-</dd></div>
+                    <div><dt>Nominativo</dt><dd id="detailPayer">-</dd></div>
+                    <div><dt>Codice fiscale</dt><dd id="detailFiscalCode">-</dd></div>
+                    <div><dt>Importo</dt><dd id="detailAmount">-</dd></div>
+                    <div><dt>Rata</dt><dd id="detailInstallment">-</dd></div>
+                    <div><dt>Scadenza</dt><dd id="detailExpiration">-</dd></div>
+                    <div><dt>Data pagamento</dt><dd id="detailPaymentDate">-</dd></div>
+                    <div class="record-detail-grid__wide"><dt>Descrizione</dt><dd id="detailDescription">-</dd></div>
+                    <div class="record-detail-grid__wide record-detail-message"><dt>Messaggio</dt><dd id="detailMessage">-</dd></div>
+                </dl>
+            </div>
+            <div class="modal-footer record-detail-modal__footer">
+                <button type="button" data-bs-dismiss="modal">Chiudi</button>
+            </div>
+        </div>
+    </div>
+</div>

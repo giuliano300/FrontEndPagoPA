@@ -2,8 +2,8 @@
 let currentDate = new Date();
 let currentPage = 1;
 let today = currentDate.toISOString().split('T')[0];
-
-loadOperationTypes();
+let operationTypes = {};
+let acceptedRows = [];
 
 function loadOperationTypes() {
     return $.get("/Action/GetOperationTypes")
@@ -31,14 +31,34 @@ function EncodeEsitateHtml(value) {
     return String(value == null ? '' : value).replace(/[&<>"']/g, character => entities[character]);
 }
 
+function FormatEsitateDate(value, includeTime) {
+    if (!value) return '-';
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return '-';
+    return date.toLocaleString('it-IT', includeTime
+        ? { dateStyle: 'short', timeStyle: 'short' }
+        : { year: 'numeric', month: '2-digit', day: '2-digit' });
+}
+
+function FormatEsitateAmount(value) {
+    return Number(value || 0).toLocaleString('it-IT', { style: 'currency', currency: 'EUR' });
+}
+
+function EsitateQuery(page, pageSize, filters) {
+    return new URLSearchParams(Object.assign({ page: page, itemsPerPage: pageSize }, filters)).toString();
+}
+
 function DownloadList() {
-    $('.preload').show();
+    ShowTablePreload('.archive-list-accepted');
 
     let data = {
         dataInizio: $('#dataInizio').val(),
         dataFine: $('#dataFine').val(),
         codiceFiscale: $('#codiceFiscale').val(),
         iuv: $('#iuv').val(),
+        iur: $('#iur').val(),
+        psp: $('#psp').val(),
+        search: $('#search').val(),
         importoMin: $('#importoMinimo').val(),
         importoMax: $('#importoMassimo').val(),
         worked: true,
@@ -56,19 +76,22 @@ function DownloadList() {
         iframe.src = res;
     })
         .done(function () {
-            $('.preload').hide();
+            HideTablePreload('.archive-list-accepted');
         });
 }
 
 
 function FiltraRichieste() {
     currentPage = 1;
-    $('.preload').show();
+    ShowTablePreload('.archive-list-accepted');
     let data = {
         dataInizio: $('#dataInizio').val(),
         dataFine: $('#dataFine').val(),
         codiceFiscale: $('#codiceFiscale').val(),
         iuv: $('#iuv').val(),
+        iur: $('#iur').val(),
+        psp: $('#psp').val(),
+        search: $('#search').val(),
         importoMin: $('#importoMinimo').val(),
         importoMax: $('#importoMassimo').val(),
         worked: true,
@@ -79,14 +102,18 @@ function FiltraRichieste() {
     $.post("/Action/FiltraRichieste", data, function (res) {
         let r = JSON.parse(res);
         GetRichieste(r.Result);
-        CreatePaginations(data.codiceFiscale, data.iuv, data.dataInizio, data.dataFine, data.importoMin, data.importoMax, true);
+        CreatePaginations(data.codiceFiscale, data.iuv, data.iur, data.psp, data.search, data.dataInizio, data.dataFine, data.importoMin, data.importoMax, true);
     });
 }
 
 function GetRichiestePerPage(p, first) {
     currentPage = p;
+    ShowTablePreload('.archive-list-accepted');
     let codiceFiscale = $('#codiceFiscale').val();
     let iuv = $('#iuv').val();
+    let iur = $('#iur').val();
+    let psp = $('#psp').val();
+    let search = $('#search').val();
     let dataInizio = $('#dataInizio').val();
     let dataFine = $('#dataFine').val();
     let importoMin = $('#importoMinimo').val();
@@ -95,31 +122,33 @@ function GetRichiestePerPage(p, first) {
     $('.items').removeClass('selected');
     $('.item-' + p).addClass('selected');
 
-    $.get("/Action/GetRichiesteEsitate?page=" + p + "&itemsPerPage=" + itemsPerPage + "&codiceFiscale=" + codiceFiscale + "&iuv=" + iuv + "&dataInizio=" + dataInizio + "&dataFine=" + dataFine + "&importoMin=" + importoMin + "&importoMax=" + importoMax, function (res) {
+    const filters = { codiceFiscale: codiceFiscale, iuv: iuv, iur: iur, psp: psp, search: search, dataInizio: dataInizio, dataFine: dataFine, importoMin: importoMin, importoMax: importoMax };
+    $.get("/Action/GetRichiesteEsitate?" + EsitateQuery(p, itemsPerPage, filters), function (res) {
         var r = JSON.parse(res);
         GetRichieste(r.Result);
         if (first)
-            CreatePaginations(codiceFiscale, iuv, dataInizio, dataFine, importoMin, importoMax, first);
+            CreatePaginations(codiceFiscale, iuv, iur, psp, search, dataInizio, dataFine, importoMin, importoMax, first);
 
-        $('.preload').hide();
+        HideTablePreload('.archive-list-accepted');
     })
 }
 
 function ChangeItemsPerPage(value) {
     itemsPerPage = Number(value) || 100;
     currentPage = 1;
-    $('.preload').show();
+    ShowTablePreload('.archive-list-accepted');
     GetRichiestePerPage(1, true);
 }
 
 
 $(function () {
-    $('.preload').show();
-    GetRichiestePerPage(1, true);
+    ShowTablePreload('.archive-list-accepted');
+    loadOperationTypes().always(function () { GetRichiestePerPage(1, true); });
 });
 
-function CreatePaginations(codiceFiscale, iuv, dataInizio, dataFine, importoMin, importoMax, first) {
-    $.get("/Action/GetRichiesteEsitate?page=1&itemsPerPage=1000000000&codiceFiscale=" + codiceFiscale + "&iuv=" + iuv + "&dataInizio=" + dataInizio + "&dataFine=" + dataFine + "&importoMin=" + importoMin + "&importoMax=" + importoMax, function (res) {
+function CreatePaginations(codiceFiscale, iuv, iur, psp, search, dataInizio, dataFine, importoMin, importoMax, first) {
+    const filters = { codiceFiscale: codiceFiscale, iuv: iuv, iur: iur, psp: psp, search: search, dataInizio: dataInizio, dataFine: dataFine, importoMin: importoMin, importoMax: importoMax };
+    $.get("/Action/GetRichiesteEsitate?" + EsitateQuery(1, 1000000000, filters), function (res) {
         var r = JSON.parse(res);
 
         var totItems = r.Message;
@@ -153,12 +182,15 @@ function CreatePaginations(codiceFiscale, iuv, dataInizio, dataFine, importoMin,
 }
 
 function EliminaFiltro() {
-    $('.preload').show();
+    ShowTablePreload('.archive-list-accepted');
 
     let dataI = $('#dataInizio');
     let dataF = $('#dataFine');
     let codiceFiscale = $('#codiceFiscale');
     let iuv = $('#iuv');
+    let iur = $('#iur');
+    let psp = $('#psp');
+    let search = $('#search');
     let importoMin = $('#importoMinimo');
     let importoMax = $('#importoMassimo');
     $.get("/Action/EliminaFiltroRichiesteEsitate", function (res) {
@@ -167,6 +199,9 @@ function EliminaFiltro() {
         dataF.val('');
         codiceFiscale.val('');
         iuv.val('');
+        iur.val('');
+        psp.val('');
+        search.val('');
         importoMin.val('');
         importoMax.val('');
         GetRichiestePerPage(1, true);
@@ -175,48 +210,56 @@ function EliminaFiltro() {
 
 
 function GetRichieste(r) {
+    acceptedRows = r || [];
     $('.archive-list-accepted').empty();
-    if (r != null) {
-        if (r.length > 0) {
-            for (var i = 0; i < r.length; i++) {
-                let rata = "Rata unica";
-                let expDate = new Date(r[i].expirationDate);
-                let options = { year: 'numeric', month: '2-digit', day: '2-digit' };
-                let expDateString = expDate.toLocaleDateString('it-IT', options);
-                let operationType = CheckOperationTypeId(r[i].operationTypeId);
-
-                if (r[i].numeroRata != 0)
-                    rata = r[i].numeroRata;
-                var li = "<ul>" +
-                    "<li>" + r[i].id + "</li>" +
-                    "<li>" + r[i].codiceIdentificativoUnivocoPagatore + "</li>" +
-                    "<li>" + r[i].iuv + "</li>" +
-                    "<li>" + operationType + "</li>" +
-                    "<li>" + r[i].price + "€</li>";
-
-                if (operationType == "Multa")
-                    li += "<li>" + r[i].description + "</li>";
-                else
-                    li += "<li>" + rata + "</li>";
-
-                li += "<li>" + expDateString + "</li>";
-
-                li += "<li><strong><i class='las la-check'></i>&nbsp;ESITATA</strong></li>";
-                li += "<li class='text-center'><button type='button' class='manual-payment-action' data-installment-id='" + EncodeEsitateHtml(r[i].id) + "' data-iuv='" + EncodeEsitateHtml(r[i].iuv) + "' aria-label='Segna come pagata' title='Segna come pagata'><i class='bx bx-check-circle'></i></button></li>";
-
-
-                li += "</ul>";
-
-                $('.archive-list-accepted').append(li);
-            }
-        }
-        else
-            $('.archive-list-accepted').append("<ul><li style='width:100%; text-align: center; padding:10px'> Nessuna richiesta trovata </li></ul>");
-    }
-    else
+    if (!acceptedRows.length) {
         $('.archive-list-accepted').append("<ul><li style='width:100%; text-align: center; padding:10px'> Nessuna richiesta trovata </li></ul>");
+        HideTablePreload('.archive-list-accepted');
+        return;
+    }
 
-    $('.preload').hide();
+    acceptedRows.forEach(function (row, index) {
+        const installment = row.numeroRata ? row.numeroRata : 'Rata unica';
+        const operationType = CheckOperationTypeId(row.operationTypeId);
+        const installmentLabel = operationType === 'Multa' ? row.description : installment;
+        let markup = "<ul class='data-row' role='button' tabindex='0' aria-label='Apri dettaglio IUV " + EncodeEsitateHtml(row.iuv) + "' " +
+            "onclick=\"if(!event.target.closest('button'))OpenEsitateDetails(" + index + ")\" onkeydown=\"if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();OpenEsitateDetails(" + index + ");}\">" +
+            "<li>" + EncodeEsitateHtml(row.id) + "</li>" +
+            "<li>" + EncodeEsitateHtml(row.codiceIdentificativoUnivocoPagatore) + "</li>" +
+            "<li>" + EncodeEsitateHtml(row.iuv) + "</li>" +
+            "<li>" + EncodeEsitateHtml(operationType || '-') + "</li>" +
+            "<li>" + FormatEsitateAmount(row.price) + "</li>" +
+            "<li>" + EncodeEsitateHtml(installmentLabel) + "</li>" +
+            "<li>" + FormatEsitateDate(row.expirationDate, false) + "</li>" +
+            "<li><span class='payment-status payment-status--paid'><i class='las la-check'></i>Esitata</span></li>" +
+            "<li class='text-center'><button type='button' class='manual-payment-action' " +
+            "data-installment-id='" + EncodeEsitateHtml(row.id) + "' data-iuv='" + EncodeEsitateHtml(row.iuv) + "' " +
+            "aria-label='Segna come pagata' title='Segna come pagata'><i class='bx bx-check-circle'></i></button></li></ul>";
+        $('.archive-list-accepted').append(markup);
+    });
+
+    HideTablePreload('.archive-list-accepted');
+}
+
+function OpenEsitateDetails(index) {
+    const row = acceptedRows[index];
+    if (!row) return;
+    const setText = function (selector, value) { $(selector).text(value === null || value === undefined || value === '' ? '-' : value); };
+    setText('#detailIuv', row.iuv);
+    setText('#detailIur', row.iur);
+    setText('#detailPsp', row.pspName || row.pspId);
+    setText('#detailId', row.id);
+    setText('#detailType', CheckOperationTypeId(row.operationTypeId));
+    setText('#detailPayer', row.anagraficaPagatore);
+    setText('#detailFiscalCode', row.codiceIdentificativoUnivocoPagatore);
+    setText('#detailAmount', FormatEsitateAmount(row.price));
+    setText('#detailInstallment', row.numeroRata ? row.numeroRata : 'Rata unica');
+    setText('#detailExpiration', FormatEsitateDate(row.expirationDate, false));
+    setText('#detailPaymentDate', FormatEsitateDate(row.paymentDate, true));
+    setText('#detailDescription', row.description);
+    setText('#detailMessage', row.message);
+    $('#detailStatus').attr('class', 'payment-status payment-status--paid').html("<i class='bx bx-check-circle'></i>Esitata");
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('installmentDetailModal')).show();
 }
 
 window.ReloadManualPaymentList = function () {

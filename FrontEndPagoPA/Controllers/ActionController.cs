@@ -119,7 +119,7 @@ namespace FrontEndPagoPA.Controllers
             return Json(new { IsSuccess = true, Result = results, Count = results.Count });
         }
 
-        public async Task<string> GetRendicontazionePagamenti(int page = 1, int itemsPerPage = 100, bool paid = true, string nominativo = "", string dataInizio = "", string dataFine = "", string iuv = "", string codiceFiscale = "", string importoMin = "", string importoMax = "")
+        public async Task<string> GetRendicontazionePagamenti(int page = 1, int itemsPerPage = 100, bool paid = true, string nominativo = "", string dataInizio = "", string dataFine = "", string iuv = "", string iur = "", string psp = "", string search = "", string codiceFiscale = "", string importoMin = "", string importoMax = "")
         {
             Globals g = new(_tokenProvider);
             TokenDto token;
@@ -134,6 +134,15 @@ namespace FrontEndPagoPA.Controllers
 
             if (iuv != "" && iuv != null)
                 append += "&iuv=" + iuv;
+
+            if (!string.IsNullOrWhiteSpace(iur))
+                append += "&iur=" + Uri.EscapeDataString(iur.Trim());
+
+            if (!string.IsNullOrWhiteSpace(psp))
+                append += "&psp=" + Uri.EscapeDataString(psp.Trim());
+
+            if (!string.IsNullOrWhiteSpace(search))
+                append += "&search=" + Uri.EscapeDataString(search.Trim());
 
             if (codiceFiscale != "" && codiceFiscale != null)
                 append += "&codiceFiscale=" + codiceFiscale;
@@ -284,7 +293,7 @@ namespace FrontEndPagoPA.Controllers
             return JsonConvert.SerializeObject(records);
         }
 
-        public async Task<string> GetRichiesteEsitate(int page = 1, int itemsPerPage = 100, string codiceFiscale = "", string iuv = "", string dataInizio = "", string dataFine = "", string importoMin = "", string importoMax = "")
+        public async Task<string> GetRichiesteEsitate(int page = 1, int itemsPerPage = 100, string codiceFiscale = "", string iuv = "", string iur = "", string psp = "", string search = "", string dataInizio = "", string dataFine = "", string importoMin = "", string importoMax = "")
         {
             Globals g = new(_tokenProvider);
             TokenDto token;
@@ -299,6 +308,15 @@ namespace FrontEndPagoPA.Controllers
 
             if (iuv != "" && iuv != null)
                 append += "&iuv=" + iuv;
+
+            if (!string.IsNullOrWhiteSpace(iur))
+                append += "&iur=" + Uri.EscapeDataString(iur.Trim());
+
+            if (!string.IsNullOrWhiteSpace(psp))
+                append += "&psp=" + Uri.EscapeDataString(psp.Trim());
+
+            if (!string.IsNullOrWhiteSpace(search))
+                append += "&search=" + Uri.EscapeDataString(search.Trim());
 
             if (dataInizio != "" && dataInizio != null)
             {
@@ -494,6 +512,9 @@ namespace FrontEndPagoPA.Controllers
             var response = new ResponseDto();
 
             string iuv = fc["iuv"]!;
+            string iur = fc["iur"]!;
+            string psp = fc["psp"]!;
+            string search = fc["search"]!;
             string codiceFiscale = fc["codiceFiscale"]!;
             string dataInizio = fc["dataInizio"]!;
             string dataFine = fc["dataFine"]!;
@@ -541,6 +562,15 @@ namespace FrontEndPagoPA.Controllers
 
             if (iuv != null && iuv != "")
                 append += "&iuv=" + iuv;
+
+            if (!string.IsNullOrWhiteSpace(iur))
+                append += "&iur=" + Uri.EscapeDataString(iur.Trim());
+
+            if (!string.IsNullOrWhiteSpace(psp))
+                append += "&psp=" + Uri.EscapeDataString(psp.Trim());
+
+            if (!string.IsNullOrWhiteSpace(search))
+                append += "&search=" + Uri.EscapeDataString(search.Trim());
 
             if (codiceFiscale != null && codiceFiscale != "")
                 append += "&codiceFiscale=" + codiceFiscale;
@@ -2051,6 +2081,9 @@ namespace FrontEndPagoPA.Controllers
             string append = "";
 
             string iuv = fc["iuv"]!;
+            string iur = fc["iur"]!;
+            string psp = fc["psp"]!;
+            string search = fc["search"]!;
             string codiceFiscale = fc["codiceFiscale"]!;
             string dataInizio = fc["dataInizio"]!;
             string dataFine = fc["dataFine"]!;
@@ -2100,6 +2133,15 @@ namespace FrontEndPagoPA.Controllers
             if (iuv != null && iuv != "")
                 append += "&iuv=" + iuv;
 
+            if (!string.IsNullOrWhiteSpace(iur))
+                append += "&iur=" + Uri.EscapeDataString(iur.Trim());
+
+            if (!string.IsNullOrWhiteSpace(psp))
+                append += "&psp=" + Uri.EscapeDataString(psp.Trim());
+
+            if (!string.IsNullOrWhiteSpace(search))
+                append += "&search=" + Uri.EscapeDataString(search.Trim());
+
             if (codiceFiscale != null && codiceFiscale != "")
                 append += "&codiceFiscale=" + codiceFiscale;
 
@@ -2140,6 +2182,9 @@ namespace FrontEndPagoPA.Controllers
                 string append = "";
 
                 string iuv = fc["iuv"]!;
+                string iur = fc["iur"]!;
+                string psp = fc["psp"]!;
+                string search = fc["search"]!;
                 string codiceFiscale = fc["codiceFiscale"]!;
                 string dataInizio = fc["dataInizio"]!;
                 string dataFine = fc["dataFine"]!;
@@ -2177,6 +2222,15 @@ namespace FrontEndPagoPA.Controllers
 
                 if (iuv != null && iuv != "")
                     append += "&iuv=" + iuv;
+
+                if (!string.IsNullOrWhiteSpace(iur))
+                    append += "&iur=" + Uri.EscapeDataString(iur.Trim());
+
+                if (!string.IsNullOrWhiteSpace(psp))
+                    append += "&psp=" + Uri.EscapeDataString(psp.Trim());
+
+                if (!string.IsNullOrWhiteSpace(search))
+                    append += "&search=" + Uri.EscapeDataString(search.Trim());
 
                 if (codiceFiscale != null && codiceFiscale != "")
                     append += "&codiceFiscale=" + codiceFiscale;

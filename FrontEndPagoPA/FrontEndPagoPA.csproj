@@ -63,7 +63,7 @@
     <None Include="wwwroot\css\dropzone.css" />
     <None Include="wwwroot\css\Mixin\Default.less" />
     <None Include="wwwroot\js\less.min.js" />
-    <None Include="wwwroot\js\site.js" />
+    <None Include="wwwroot\js\site.js" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Include="wwwroot\lib\bootstrap\dist\js\dropzone.js" />
   </ItemGroup>
 

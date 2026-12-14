@@ -2,9 +2,8 @@
 
 let operationTypes = {};
 let currentPage = 1;
+let rendicontationRows = [];
 
-
-loadOperationTypes();
 
 function loadOperationTypes() {
     return $.get("/Action/GetOperationTypes")
@@ -27,9 +26,31 @@ function CheckOperationTypeId(id) {
     return operationTypes[id] || '';
 }
 
+function EncodePaymentHtml(value) {
+    const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+    return String(value == null ? '' : value).replace(/[&<>"']/g, character => entities[character]);
+}
+
+function FormatPaymentDate(value, includeTime) {
+    if (!value) return '-';
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return '-';
+    return date.toLocaleString('it-IT', includeTime
+        ? { dateStyle: 'short', timeStyle: 'short' }
+        : { year: 'numeric', month: '2-digit', day: '2-digit' });
+}
+
+function FormatPaymentAmount(value) {
+    return Number(value || 0).toLocaleString('it-IT', { style: 'currency', currency: 'EUR' });
+}
+
+function PaymentQuery(page, pageSize, filters) {
+    return new URLSearchParams(Object.assign({ page: page, itemsPerPage: pageSize }, filters)).toString();
+}
+
 function FiltraRichieste() {
     currentPage = 1;
-    $('.preload').show();
+    ShowTablePreload('.archive-payments');
     GetRichiestePerPage(1, true);
 }
 
@@ -40,12 +61,15 @@ function GeneraCsv() {
         nominativo: $('#nominativo').val(),
         paid: $('#pagato').val(),
         iuv: $('#iuv').val(),
+        iur: $('#iur').val(),
+        psp: $('#psp').val(),
+        search: $('#search').val(),
         codiceFiscale: $('#codiceFiscale').val(),
         importoMin: $('#importoMinimo').val(),
         importoMax: $('#importoMassimo').val()
     };
 
-    $('.preload').show();
+    ShowTablePreload('.archive-payments');
 
     const iframe = document.createElement('iframe');
     iframe.style.display = 'none';
@@ -54,13 +78,14 @@ function GeneraCsv() {
     $.post("/Action/GeneraRendicontazione", data, function (res) {
         iframe.src = res;
     }).done(function () {
-        $('.preload').hide();
+        HideTablePreload('.archive-payments');
     });
 }
 
 
 function GetRichiestePerPage(p, first) {
     currentPage = p;
+    ShowTablePreload('.archive-payments');
     let paid = $('#pagato').val();
 
     if (paid == "NO")
@@ -72,6 +97,9 @@ function GetRichiestePerPage(p, first) {
     let dataInizio = $('#dataInizio').val();
     let dataFine = $('#dataFine').val();
     let iuv = $('#iuv').val();
+    let iur = $('#iur').val();
+    let psp = $('#psp').val();
+    let search = $('#search').val();
     let codiceFiscale = $('#codiceFiscale').val();
     let importoMin = $('#importoMinimo').val();
     let importoMax = $('#importoMassimo').val();
@@ -79,32 +107,34 @@ function GetRichiestePerPage(p, first) {
     $('.items').removeClass('selected');
     $('.item-' + p).addClass('selected');
 
-    $.get("/Action/GetRendicontazionePagamenti?page=" + p + "&itemsPerPage=" + itemsPerPage + "&paid=" + paid + "&nominativo=" + nominativo + "&dataInizio=" + dataInizio + "&dataFine=" + dataFine + "&iuv=" + iuv + "&codiceFiscale=" + codiceFiscale + "&importoMin=" + importoMin + "&importoMax=" + importoMax, function (res) {
+    const filters = { paid: paid, nominativo: nominativo, dataInizio: dataInizio, dataFine: dataFine, iuv: iuv, iur: iur, psp: psp, search: search, codiceFiscale: codiceFiscale, importoMin: importoMin, importoMax: importoMax };
+    $.get("/Action/GetRendicontazionePagamenti?" + PaymentQuery(p, itemsPerPage, filters), function (res) {
         var r = JSON.parse(res);
         GetRichieste(r.Result);
         if (first)
-            CreatePaginations(paid, nominativo, dataInizio, dataFine, iuv, codiceFiscale, importoMin, importoMax, first);
+            CreatePaginations(paid, nominativo, dataInizio, dataFine, iuv, iur, psp, search, codiceFiscale, importoMin, importoMax, first);
 
-        $('.preload').hide();
+        HideTablePreload('.archive-payments');
     });
 }
 
 function ChangeItemsPerPage(value) {
     itemsPerPage = Number(value) || 100;
     currentPage = 1;
-    $('.preload').show();
+    ShowTablePreload('.archive-payments');
     GetRichiestePerPage(1, true);
 }
 
 
 $(function () {
-    $('.preload').show();
-    GetRichiestePerPage(1, true);
+    ShowTablePreload('.archive-payments');
+    loadOperationTypes().always(function () { GetRichiestePerPage(1, true); });
 });
 
-function CreatePaginations(paid, nominativo, dataInizio, dataFine, iuv, codiceFiscale, importoMin, importoMax, first) {
+function CreatePaginations(paid, nominativo, dataInizio, dataFine, iuv, iur, psp, search, codiceFiscale, importoMin, importoMax, first) {
 
-    let url = "/Action/GetRendicontazionePagamenti?page=1&itemsPerPage=1000000000&paid=" + paid + "&nominativo=" + nominativo + "&dataInizio=" + dataInizio + "&dataFine=" + dataFine + "&iuv=" + iuv + "&codiceFiscale=" + codiceFiscale + "&importoMin=" + importoMin + "&importoMax=" + importoMax;
+    const filters = { paid: paid, nominativo: nominativo, dataInizio: dataInizio, dataFine: dataFine, iuv: iuv, iur: iur, psp: psp, search: search, codiceFiscale: codiceFiscale, importoMin: importoMin, importoMax: importoMax };
+    let url = "/Action/GetRendicontazionePagamenti?" + PaymentQuery(1, 1000000000, filters);
     $.get(url, function (res) {
         var r = JSON.parse(res);
 
@@ -139,11 +169,14 @@ function CreatePaginations(paid, nominativo, dataInizio, dataFine, iuv, codiceFi
 }
 
 function EliminaFiltro() {
-    $('.preload').show();
+    ShowTablePreload('.archive-payments');
     let dataI = $('#dataInizio');
     let dataF = $('#dataFine');
     let nominativo = $('#nominativo');
     let iuv = $('#iuv');
+    let iur = $('#iur');
+    let psp = $('#psp');
+    let search = $('#search');
     let pagato = $('#pagato');
     let codiceFiscale = $('#codiceFiscale');
     let importoMin = $('#importoMinimo');
@@ -154,6 +187,9 @@ function EliminaFiltro() {
         dataF.val('');
         nominativo.val('');
         iuv.val('');
+        iur.val('');
+        psp.val('');
+        search.val('');
         codiceFiscale.val('');
         importoMin.val('');
         importoMax.val('');
@@ -164,67 +200,72 @@ function EliminaFiltro() {
 
 
 function GetRichieste(r) {
+    rendicontationRows = r || [];
     $('.archive-payments').empty();
-    if (r != null) {
-        if (r.length > 0) {
-            for (var i = 0; i < r.length; i++) {
-                let rata = "Rata unica";
-                let expDate = new Date(r[i].expirationDate);
-                let options = { year: 'numeric', month: '2-digit', day: '2-digit' };
-                let expDateString = expDate.toLocaleDateString('it-IT', options);
-                let operationType = CheckOperationTypeId(r[i].operationTypeId);
-                let isExpired = expDate < new Date(new Date().setHours(0, 0, 0, 0));
-                let paymentDate = "";
-                if (r[i].paid == true) {
-                    let payDate = new Date(r[i].paymentDate);
-                    paymentDate = payDate.toLocaleDateString('it-IT', options);
-                }
-
-                if (r[i].numeroRata != 0)
-                    rata = r[i].numeroRata;
-                var li = "<ul>" +
-                    "<li>" + r[i].anagraficaPagatore + "</li>" +
-                    "<li>" + r[i].codiceIdentificativoUnivocoPagatore + "</li>" +
-                    "<li>" + r[i].iuv + "</li>" +
-                    "<li>" + operationType + "</li>" +
-                    "<li>" + r[i].price + "€</li>";
-
-                if (operationType == "Multa")
-                    li += "<li>" + r[i].description + "</li>";
-                else
-                    li += "<li>" + rata + "</li>";
-
-                li += "<li class='text-center'>" + expDateString + "</li>";
-
-                if (r[i].paid == true)
-                    li += "<li class='text-center'><span class='payment-status payment-status--paid'><i class='bx bx-check-circle'></i>Pagato</span></li>";
-                else
-                    li += "<li class='text-center'><span class='payment-status payment-status--unpaid'><i class='bx bx-time-five'></i>Non pagato</span></li>";
-
-                li += "<li class='text-center'>" + paymentDate + "</li>";
-
-                if (r[i].paid !== true && isExpired) {
-                    let isoExpirationDate = String(r[i].expirationDate).split('T')[0];
-                    li += "<li class='text-center'><button type='button' class='expiration-action' " +
-                        "aria-label='Modifica scadenza' data-tooltip='Modifica scadenza' " +
-                        "onclick=\"OpenExpirationModal(" + r[i].id + ", '" +
-                        String(r[i].iuv).replace(/'/g, "\\'") + "', '" + isoExpirationDate +
-                        "')\"><i class='bx bx-calendar-edit'></i></button></li>";
-                } else {
-                    li += "<li class='text-center'>-</li>";
-                }
-               li += "</ul>";
-
-                $('.archive-payments').append(li);
-            }
-        }
-        else
-            $('.archive-payments').append("<ul><li style='width:100%; text-align: center; padding:10px'> Nessuna richiesta trovata </li></ul>");
-    }
-    else
+    if (!rendicontationRows.length) {
         $('.archive-payments').append("<ul><li style='width:100%; text-align: center; padding:10px'> Nessuna richiesta trovata </li></ul>");
+        HideTablePreload('.archive-payments');
+        return;
+    }
 
-    $('.preload').hide();
+    rendicontationRows.forEach(function (row, index) {
+        const installment = row.numeroRata ? row.numeroRata : 'Rata unica';
+        const expiration = new Date(row.expirationDate);
+        const operationType = CheckOperationTypeId(row.operationTypeId);
+        const installmentLabel = operationType === 'Multa' ? row.description : installment;
+        const isExpired = !Number.isNaN(expiration.getTime()) && expiration < new Date(new Date().setHours(0, 0, 0, 0));
+        const status = row.paid === true
+            ? "<span class='payment-status payment-status--paid'><i class='bx bx-check-circle'></i>Pagato</span>"
+            : "<span class='payment-status payment-status--unpaid'><i class='bx bx-time-five'></i>Non pagato</span>";
+        let markup = "<ul class='data-row' role='button' tabindex='0' aria-label='Apri dettaglio IUV " + EncodePaymentHtml(row.iuv) + "' " +
+            "onclick='OpenPaymentDetails(" + index + ")' onkeydown=\"if(event.key==='Enter'||event.key===' '){event.preventDefault();OpenPaymentDetails(" + index + ");}\">" +
+            "<li>" + EncodePaymentHtml(row.anagraficaPagatore) + "</li>" +
+            "<li>" + EncodePaymentHtml(row.codiceIdentificativoUnivocoPagatore) + "</li>" +
+            "<li>" + EncodePaymentHtml(row.iuv) + "</li>" +
+            "<li>" + EncodePaymentHtml(operationType || '-') + "</li>" +
+            "<li>" + FormatPaymentAmount(row.price) + "</li>" +
+            "<li>" + EncodePaymentHtml(installmentLabel) + "</li>" +
+            "<li class='text-center'>" + FormatPaymentDate(row.expirationDate, false) + "</li>" +
+            "<li class='text-center'>" + status + "</li>" +
+            "<li class='text-center'>" + (row.paid === true ? FormatPaymentDate(row.paymentDate, false) : '-') + "</li>";
+
+        if (row.paid !== true && isExpired) {
+            const isoExpirationDate = String(row.expirationDate).split('T')[0];
+            markup += "<li class='text-center'><button type='button' class='expiration-action' aria-label='Modifica scadenza' " +
+                "data-tooltip='Modifica scadenza' onclick=\"event.stopPropagation();OpenExpirationModal(" + row.id + ", '" +
+                String(row.iuv).replace(/'/g, "\\'") + "', '" + isoExpirationDate + "')\"><i class='bx bx-calendar-edit'></i></button></li>";
+        } else {
+            markup += "<li class='text-center'><i class='bx bx-chevron-right row-disclosure' aria-hidden='true'></i></li>";
+        }
+        markup += '</ul>';
+        $('.archive-payments').append(markup);
+    });
+
+    HideTablePreload('.archive-payments');
+}
+
+function OpenPaymentDetails(index) {
+    const row = rendicontationRows[index];
+    if (!row) return;
+    const setText = function (selector, value) { $(selector).text(value === null || value === undefined || value === '' ? '-' : value); };
+    setText('#detailIuv', row.iuv);
+    setText('#detailIur', row.iur);
+    setText('#detailPsp', row.pspName || row.pspId);
+    setText('#detailId', row.id);
+    setText('#detailType', CheckOperationTypeId(row.operationTypeId));
+    setText('#detailPayer', row.anagraficaPagatore);
+    setText('#detailFiscalCode', row.codiceIdentificativoUnivocoPagatore);
+    setText('#detailAmount', FormatPaymentAmount(row.price));
+    setText('#detailInstallment', row.numeroRata ? row.numeroRata : 'Rata unica');
+    setText('#detailExpiration', FormatPaymentDate(row.expirationDate, false));
+    setText('#detailPaymentDate', FormatPaymentDate(row.paymentDate, true));
+    setText('#detailDescription', row.description);
+    setText('#detailMessage', row.message);
+    const paid = row.paid === true;
+    $('#detailStatus')
+        .attr('class', 'payment-status ' + (paid ? 'payment-status--paid' : 'payment-status--unpaid'))
+        .html(paid ? "<i class='bx bx-check-circle'></i>Pagato" : "<i class='bx bx-time-five'></i>Non pagato");
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('installmentDetailModal')).show();
 }
 
 function OpenExpirationModal(id, iuv, expirationDate) {

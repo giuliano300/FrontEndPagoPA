@@ -16,9 +16,14 @@
 
     function setMobileMenu(open) {
         $('body').toggleClass('nav-open', open);
-        $('.mobile-menu-toggle').attr('aria-expanded', open ? 'true' : 'false');
+        $('.mobile-menu-toggle')
+            .attr('aria-expanded', open ? 'true' : 'false')
+            .attr('aria-label', open ? 'Chiudi menu' : 'Apri menu')
+            .find('i')
+            .toggleClass('bx-menu', !open)
+            .toggleClass('bx-x', open);
     }
-    $('.mobile-menu-toggle').on('click', function () { setMobileMenu(true); });
+    $('.mobile-menu-toggle').on('click', function () { setMobileMenu(!$('body').hasClass('nav-open')); });
     $('.mobile-menu-close, .nav-backdrop').on('click', function () { setMobileMenu(false); });
     $('.nav a').on('click', function () {
         if (window.matchMedia('(max-width: 991px)').matches) setMobileMenu(false);
@@ -182,6 +187,43 @@ if (typeof gsap !== 'undefined' && document.querySelector('.fade-in')) {
     let tl = gsap.timeline();
     tl.to(".fade-in", { opacity: 1, y: 0, duration: 0.2, stagger: 0.2, ease: "power4.out" }, "0.2");
 }
+
+/* Dynamic table preload used by archive pages. */
+window.ShowTablePreload = function (selector) {
+    const target = document.querySelector(selector);
+    if (!target) return;
+
+    target.scrollTop = 0;
+    target.querySelectorAll('.table-preload').forEach(element => element.remove());
+    target.classList.add('table-is-loading');
+    target.setAttribute('aria-busy', 'true');
+
+    const loader = document.createElement('div');
+    loader.className = 'table-preload';
+    loader.setAttribute('role', 'status');
+    loader.innerHTML =
+        "<div class='table-preload__label'><span class='table-preload__spinner' aria-hidden='true'></span>" +
+        "<span><strong>Caricamento dati</strong><small>Aggiornamento della tabella in corso</small></span></div>" +
+        "<div class='table-preload__rows' aria-hidden='true'>" +
+        Array.from({ length: 4 }, function (_, rowIndex) {
+            return "<div class='table-preload__row'>" +
+                Array.from({ length: 6 }, function (_, cellIndex) {
+                    return "<span style='--skeleton-width:" + (48 + ((rowIndex * 17 + cellIndex * 13) % 42)) + "%'></span>";
+                }).join('') +
+                "</div>";
+        }).join('') +
+        "</div>";
+
+    target.prepend(loader);
+};
+
+window.HideTablePreload = function (selector) {
+    const target = document.querySelector(selector);
+    if (!target) return;
+    target.querySelectorAll('.table-preload').forEach(element => element.remove());
+    target.classList.remove('table-is-loading');
+    target.removeAttribute('aria-busy');
+};
 
 
 

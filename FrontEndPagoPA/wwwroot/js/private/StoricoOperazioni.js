@@ -5,7 +5,7 @@ var today = currentDate.toISOString().split('T')[0];
 
 function FiltraRichieste() {
     currentPage = 1;
-    $('.preload').show();
+    ShowTablePreload('.operations-history');
     let data = {
         dataInizio: $('#dataInizio').val(),
         dataFine: $('#dataFine').val(),
@@ -21,6 +21,7 @@ function FiltraRichieste() {
 
 function GetRichiestePerPage(p, first) {
     currentPage = p;
+    ShowTablePreload('.operations-history');
     let dataInizio = $('#dataInizio').val();
     let dataFine = $('#dataFine').val();
 
@@ -33,14 +34,14 @@ function GetRichiestePerPage(p, first) {
         if (first)
             CreatePaginations(dataInizio, dataFine, first);
 
-        $('.preload').hide();
+        HideTablePreload('.operations-history');
     });
 }
 
 function ChangeItemsPerPage(value) {
     itemsPerPage = Number(value) || 100;
     currentPage = 1;
-    $('.preload').show();
+    ShowTablePreload('.operations-history');
     GetRichiestePerPage(1, true);
 }
 
@@ -80,12 +81,12 @@ function CreatePaginations(dataInizio, dataFine, first) {
 
 
 $(function () {
-    $('.preload').show();
+    ShowTablePreload('.operations-history');
     GetRichiestePerPage(1, true);
 });
 
 function EliminaFiltro() {
-    $('.preload').show();
+    ShowTablePreload('.operations-history');
     let dataI = $('#dataInizio');
     let dataF = $('#dataFine');
     $.get("/Action/EliminaFiltroStoricoOperazioni", function (res) {
@@ -97,7 +98,7 @@ function EliminaFiltro() {
 };
 
 function DownloadHistoryCsv() {
-    $('.preload').show();
+    ShowTablePreload('.operations-history');
     const iframe = document.createElement('iframe');
     iframe.style.display = 'none';
     document.body.appendChild(iframe);
@@ -108,7 +109,7 @@ function DownloadHistoryCsv() {
     }, function (filePath) {
         iframe.src = filePath;
     }).always(function () {
-        $('.preload').hide();
+        HideTablePreload('.operations-history');
     });
 }
 
@@ -180,11 +181,11 @@ function GetRichieste(r) {
     else
         $('.operations-history').append("<ul><li style='width:100%; text-align: center; padding:10px'> Nessuna richiesta trovata </li></ul>");
 
-    $('.preload').hide();
+    HideTablePreload('.operations-history');
 }
 
 function GetCsv(id) {
-    $('.preload').show();
+    ShowTablePreload('.operations-history');
 
     const iframe = document.createElement('iframe');
     iframe.style.display = 'none';
@@ -194,12 +195,12 @@ function GetCsv(id) {
         iframe.src = res;
     })
         .done(function () {
-            $('.preload').hide();
+            HideTablePreload('.operations-history');
         });
 }
 
 function GetZipFile(id) {
-    $('.preload').show();
+    ShowTablePreload('.operations-history');
 
     const iframe = document.createElement('iframe');
     iframe.style.display = 'none';
@@ -209,6 +210,6 @@ function GetZipFile(id) {
         iframe.src = res;
     })
         .done(function () {
-            $('.preload').hide();
+            HideTablePreload('.operations-history');
         });
 }
