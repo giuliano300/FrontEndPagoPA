@@ -4,12 +4,23 @@
     ViewBag.Title = "Rendicontazione Pagamenti";
 }
 
-<div class="row">
-    <div class="col-lg-12 fade-in">
-        <h4>Archivio richieste</h4>
-        <h1>Rendicontazione pagamenti</h1>
+<section class="payments-hero fade-in">
+    <div>
+        <span class="payments-hero__kicker"><i></i> CONTROLLO INCASSI</span>
+        <h1>IUV, pagamenti e riconciliazione</h1>
+        <p>Segui ogni posizione dall'emissione al pagamento e collegala a IUR, ricevuta RT, flusso FDR e banca.</p>
     </div>
-</div>
+    <button type="button" onclick="GeneraCsv()"><i class='bx bx-download'></i><span>Esporta tutti i dati</span></button>
+</section>
+
+<section class="payments-summary fade-in" aria-label="Riepilogo pagamenti">
+    <button type="button" data-status="issued" onclick="ApplySummaryFilter('issued')"><span class="payments-summary__icon issued"><i class='bx bx-file'></i></span><span><small>IUV EMESSI</small><strong id="summaryIssued">—</strong><em id="summaryIssuedAmount">Posizioni create</em></span></button>
+    <button type="button" data-status="paid" onclick="ApplySummaryFilter('paid')"><span class="payments-summary__icon paid"><i class='bx bx-check-circle'></i></span><span><small>IUV PAGATI</small><strong id="summaryPaid">—</strong><em id="summaryPaidAmount">Incassi registrati</em></span></button>
+    <button type="button" data-status="withIur" onclick="ApplySummaryFilter('withIur')"><span class="payments-summary__icon iur">IR</span><span><small>CON IUR</small><strong id="summaryIur">—</strong><em>Riscontro bancario</em></span></button>
+    <button type="button" data-status="rendiconted" onclick="ApplySummaryFilter('rendiconted')"><span class="payments-summary__icon fdr">FD</span><span><small>RENDICONTATI FDR</small><strong id="summaryFdr">—</strong><em>Flusso acquisito</em></span></button>
+    <button type="button" data-status="withReceipt" onclick="ApplySummaryFilter('withReceipt')"><span class="payments-summary__icon rt">RT</span><span><small>CON RICEVUTA RT</small><strong id="summaryRt">—</strong><em>Ricevuta disponibile</em></span></button>
+    <button type="button" class="attention" data-status="unreconciled" onclick="ApplySummaryFilter('unreconciled')"><span class="payments-summary__icon warning">!</span><span><small>DA RICONCILIARE</small><strong id="summaryUnreconciled">—</strong><em>Pagati senza FDR</em></span></button>
+</section>
 
 <div class="row fade-in">
     <div class="col-md-12">
@@ -27,6 +38,7 @@
                   <form class="archive-filter-form">
                         <input type="text" name="worked" id="worked" value="true" hidden />
                         <input type="text" name="valid" id="valid" value="true" hidden />
+                        <input type="hidden" name="status" id="paymentStatusFilter" value="" />
                         <div class="archive-filter-grid archive-filter-grid--payments">
                             <label>Data inizio<input type="date" name="dataInizio" id="dataInizio" value="@DateTime.Today.ToString("yyyy-MM-dd")" /></label>
                             <label>Data fine<input type="date" name="dataFine" id="dataFine" value="@DateTime.Today.ToString("yyyy-MM-dd")" /></label>
@@ -38,7 +50,7 @@
                             <label>Nominativo<input type="text" name="nominativo" id="nominativo" /></label>
                             <label>Importo min<input type="number" name="importoMinimo" id="importoMinimo" min="0" step="0.01" /></label>
                             <label>Importo max<input type="number" name="importoMassimo" id="importoMassimo" min="0" step="0.01" /></label>
-                            <label>Pagata<select name="type" id="pagato"><option>SI</option><option>NO</option></select></label>
+                            <label>Pagata<select name="type" id="pagato"><option>SI</option><option>NO</option><option>TUTTI</option></select></label>
                         </div>
                         <div class="archive-filter-actions">
                             <input type="button" id="filtraRichieste" value="CERCA" name="cerca" class="btn_filter" onclick="FiltraRichieste()" />

@@ -3,6 +3,7 @@
 let operationTypes = {};
 let currentPage = 1;
 let rendicontationRows = [];
+let currentSummaryStatus = '';
 
 
 function loadOperationTypes() {
@@ -54,12 +55,25 @@ function FiltraRichieste() {
     GetRichiestePerPage(1, true);
 }
 
+function ApplySummaryFilter(status) {
+    currentSummaryStatus = status || '';
+    $('#paymentStatusFilter').val(currentSummaryStatus);
+    $('.payments-summary button').removeClass('active').attr('aria-pressed', 'false');
+    $('.payments-summary button[data-status="' + currentSummaryStatus + '"]').addClass('active').attr('aria-pressed', 'true');
+    $('#dataInizio, #dataFine').val('');
+    $('#pagato').val(currentSummaryStatus === 'paid' || currentSummaryStatus === 'unreconciled' ? 'SI' : 'TUTTI');
+    currentPage = 1;
+    ShowTablePreload('.archive-payments');
+    GetRichiestePerPage(1, true);
+}
+
 function GeneraCsv() {
     let data = {
         dataInizio: $('#dataInizio').val(),
         dataFine: $('#dataFine').val(),
         nominativo: $('#nominativo').val(),
         paid: $('#pagato').val(),
+        status: currentSummaryStatus,
         iuv: $('#iuv').val(),
         iur: $('#iur').val(),
         psp: $('#psp').val(),
@@ -90,8 +104,10 @@ function GetRichiestePerPage(p, first) {
 
     if (paid == "NO")
         paid = false;
-    else
+    else if (paid == "SI")
         paid = true;
+    else
+        paid = '';
 
     let nominativo = $('#nominativo').val();
     let dataInizio = $('#dataInizio').val();
@@ -107,12 +123,12 @@ function GetRichiestePerPage(p, first) {
     $('.items').removeClass('selected');
     $('.item-' + p).addClass('selected');
 
-    const filters = { paid: paid, nominativo: nominativo, dataInizio: dataInizio, dataFine: dataFine, iuv: iuv, iur: iur, psp: psp, search: search, codiceFiscale: codiceFiscale, importoMin: importoMin, importoMax: importoMax };
+    const filters = { paid: paid, status: currentSummaryStatus, nominativo: nominativo, dataInizio: dataInizio, dataFine: dataFine, iuv: iuv, iur: iur, psp: psp, search: search, codiceFiscale: codiceFiscale, importoMin: importoMin, importoMax: importoMax };
     $.get("/Action/GetRendicontazionePagamenti?" + PaymentQuery(p, itemsPerPage, filters), function (res) {
         var r = JSON.parse(res);
         GetRichieste(r.Result);
         if (first)
-            CreatePaginations(paid, nominativo, dataInizio, dataFine, iuv, iur, psp, search, codiceFiscale, importoMin, importoMax, first);
+            CreatePaginations(r.Message);
 
         HideTablePreload('.archive-payments');
     });
@@ -128,44 +144,53 @@ function ChangeItemsPerPage(value) {
 
 $(function () {
     ShowTablePreload('.archive-payments');
+    LoadPaymentSummary();
     loadOperationTypes().always(function () { GetRichiestePerPage(1, true); });
 });
 
-function CreatePaginations(paid, nominativo, dataInizio, dataFine, iuv, iur, psp, search, codiceFiscale, importoMin, importoMax, first) {
+function LoadPaymentSummary() {
+    $.get('/Action/GetRendicontazioneSummary')
+        .done(function (response) {
+            const envelope = typeof response === 'string' ? JSON.parse(response) : response;
+            if (!envelope || !envelope.IsSuccess || !envelope.Result) return;
+            const summary = typeof envelope.Result === 'string' ? JSON.parse(envelope.Result) : envelope.Result;
+            $('#summaryIssued').text(Number(summary.issued || 0).toLocaleString('it-IT'));
+            $('#summaryPaid').text(Number(summary.paid || 0).toLocaleString('it-IT'));
+            $('#summaryIur').text(Number(summary.withIur || 0).toLocaleString('it-IT'));
+            $('#summaryFdr').text(Number(summary.rendiconted || 0).toLocaleString('it-IT'));
+            $('#summaryRt').text(Number(summary.withReceipt || 0).toLocaleString('it-IT'));
+            $('#summaryUnreconciled').text(Number(summary.unreconciled || 0).toLocaleString('it-IT'));
+            $('#summaryIssuedAmount').text(FormatPaymentAmount(summary.issuedAmount) + ' emessi');
+            $('#summaryPaidAmount').text(FormatPaymentAmount(summary.paidAmount) + ' incassati');
+        })
+        .fail(function () { console.warn('Riepilogo pagamenti non disponibile.'); });
+}
 
-    const filters = { paid: paid, nominativo: nominativo, dataInizio: dataInizio, dataFine: dataFine, iuv: iuv, iur: iur, psp: psp, search: search, codiceFiscale: codiceFiscale, importoMin: importoMin, importoMax: importoMax };
-    let url = "/Action/GetRendicontazionePagamenti?" + PaymentQuery(1, 1000000000, filters);
-    $.get(url, function (res) {
-        var r = JSON.parse(res);
+function CreatePaginations(total) {
+    const totItems = Number(total) || 0;
+    $('.pagination').empty();
+    if (totItems <= 0) return;
 
-        var totItems = r.Message;
-
-        $('.pagination').empty();
-
-        if (totItems > 0) {
-
-            let nPage = Math.ceil(totItems / itemsPerPage);
-            currentPage = Math.min(Math.max(currentPage, 1), nPage);
-            let start = Math.max(1, currentPage - 2);
-            let end = Math.min(nPage, start + 4);
-            start = Math.max(1, end - 4);
-            let a = "<div class='pagination-controls'>";
-            a += "<button type='button' aria-label='Pagina precedente' " + (currentPage === 1 ? "disabled" : "onclick='GetRichiestePerPage(" + (currentPage - 1) + ", true)'") + "><i class='las la-angle-left'></i></button>";
-            if (start > 1) {
-                a += "<button type='button' onclick='GetRichiestePerPage(1, true)' class='items item-1'>1</button>";
-                if (start > 2) a += "<span class='pagination-ellipsis'>…</span>";
-            }
-            for (let page = start; page <= end; page++)
-                a += "<button type='button' onclick='GetRichiestePerPage(" + page + ", true)' class='items item-" + page + (page === currentPage ? " selected" : "") + "' aria-label='Pagina " + page + "'>" + page + "</button>";
-            if (end < nPage) {
-                if (end < nPage - 1) a += "<span class='pagination-ellipsis'>…</span>";
-                a += "<button type='button' onclick='GetRichiestePerPage(" + nPage + ", true)' class='items item-" + nPage + "'>" + nPage + "</button>";
-            }
-            a += "<button type='button' aria-label='Pagina successiva' " + (currentPage === nPage ? "disabled" : "onclick='GetRichiestePerPage(" + (currentPage + 1) + ", true)'") + "><i class='las la-angle-right'></i></button>";
-            a += "</div><span class='pagination-summary'>" + totItems + (totItems === 1 ? " risultato" : " risultati") + "</span>";
-            $('.pagination').append(a);
-        }
-    })
+    const nPage = Math.ceil(totItems / itemsPerPage);
+    currentPage = Math.min(Math.max(currentPage, 1), nPage);
+    let start = Math.max(1, currentPage - 2);
+    let end = Math.min(nPage, start + 4);
+    start = Math.max(1, end - 4);
+    let a = "<div class='pagination-controls'>";
+    a += "<button type='button' aria-label='Pagina precedente' " + (currentPage === 1 ? "disabled" : "onclick='GetRichiestePerPage(" + (currentPage - 1) + ", true)'") + "><i class='las la-angle-left'></i></button>";
+    if (start > 1) {
+        a += "<button type='button' onclick='GetRichiestePerPage(1, true)' class='items item-1'>1</button>";
+        if (start > 2) a += "<span class='pagination-ellipsis'>…</span>";
+    }
+    for (let page = start; page <= end; page++)
+        a += "<button type='button' onclick='GetRichiestePerPage(" + page + ", true)' class='items item-" + page + (page === currentPage ? " selected" : "") + "' aria-label='Pagina " + page + "'>" + page + "</button>";
+    if (end < nPage) {
+        if (end < nPage - 1) a += "<span class='pagination-ellipsis'>…</span>";
+        a += "<button type='button' onclick='GetRichiestePerPage(" + nPage + ", true)' class='items item-" + nPage + "'>" + nPage + "</button>";
+    }
+    a += "<button type='button' aria-label='Pagina successiva' " + (currentPage === nPage ? "disabled" : "onclick='GetRichiestePerPage(" + (currentPage + 1) + ", true)'") + "><i class='las la-angle-right'></i></button>";
+    a += "</div><span class='pagination-summary'>" + totItems.toLocaleString('it-IT') + (totItems === 1 ? " risultato" : " risultati") + "</span>";
+    $('.pagination').append(a);
 }
 
 function EliminaFiltro() {
@@ -194,6 +219,9 @@ function EliminaFiltro() {
         importoMin.val('');
         importoMax.val('');
         pagato.val('SI');
+        currentSummaryStatus = '';
+        $('#paymentStatusFilter').val('');
+        $('.payments-summary button').removeClass('active').attr('aria-pressed', 'false');
         GetRichiestePerPage(1, true);
     })
 };
@@ -249,22 +277,69 @@ function OpenPaymentDetails(index) {
     if (!row) return;
     const setText = function (selector, value) { $(selector).text(value === null || value === undefined || value === '' ? '-' : value); };
     setText('#detailIuv', row.iuv);
+    setText('#detailIdentityIuv', row.iuv);
     setText('#detailIur', row.iur);
-    setText('#detailPsp', row.pspName || row.pspId);
-    setText('#detailId', row.id);
-    setText('#detailType', CheckOperationTypeId(row.operationTypeId));
+    setText('#detailReceiptId', row.receiptId);
+    setText('#detailRequestId', row.receiptRequestId);
+    setText('#detailFdr', row.fdr);
+    setText('#detailRegulation', row.regulation);
     setText('#detailPayer', row.anagraficaPagatore);
     setText('#detailFiscalCode', row.codiceIdentificativoUnivocoPagatore);
+    setText('#detailPayerType', row.tipoIdentificativoUnivocoPagatore);
+    setText('#detailAddress', [row.indirizzoPagatore, row.capPagatore, row.comunePagatore, row.provinciaPagatore].filter(Boolean).join(', '));
+    setText('#detailDebtPosition', [row.debtPositionId, row.debtPositionTitle].filter(Boolean).join(' · '));
+    setText('#detailOperation', [row.operationCode, row.operationTitle, CheckOperationTypeId(row.operationTypeId)].filter(Boolean).join(' · '));
+    setText('#detailNoticeCode', row.codiceAvviso);
     setText('#detailAmount', FormatPaymentAmount(row.price));
     setText('#detailInstallment', row.numeroRata ? row.numeroRata : 'Rata unica');
     setText('#detailExpiration', FormatPaymentDate(row.expirationDate, false));
     setText('#detailPaymentDate', FormatPaymentDate(row.paymentDate, true));
     setText('#detailDescription', row.description);
     setText('#detailMessage', row.message);
+    setText('#detailRendicontationAmount', row.rendicontationPay == null ? null : FormatPaymentAmount(row.rendicontationPay));
+    setText('#detailRendicontationDate', FormatPaymentDate(row.rendicontationPayDate, true));
+    setText('#detailTransferId', row.idTransfer);
+    setText('#detailPayStatus', row.payStatus);
+    setText('#detailPsp', row.pspName || row.receiptPspCompanyName);
+    setText('#detailPspId', row.pspId || row.receiptPspId);
+    setText('#detailPspBroker', row.senderPspBrokerId);
+    setText('#detailChannel', row.senderChannelId || row.receiptChannelId);
+    setText('#detailBic', row.bicCodePouringBank);
+    setText('#detailReceiptPsp', [row.receiptPspCompanyName, row.receiptPspFiscalCode, row.receiptPspVatNumber].filter(Boolean).join(' · '));
+    setText('#detailPaymentMethod', row.receiptPaymentMethod);
+    setText('#detailFee', row.receiptFee == null ? null : FormatPaymentAmount(row.receiptFee));
+    setText('#detailFdrStatus', [row.fdr, row.fdrRevision ? 'rev. ' + row.fdrRevision : '', row.fdrStatus].filter(Boolean).join(' · '));
+    setText('#detailFdrDate', FormatPaymentDate(row.fdrDate, true));
+    setText('#detailRegulationDetail', [row.regulation, FormatPaymentDate(row.regulationDate, false)].filter(value => value && value !== '-').join(' · '));
+    setText('#detailFlowTotal', (row.computedSumPayments == null ? '-' : FormatPaymentAmount(row.computedSumPayments)) + ' · ' + Number(row.computedTotPayments || 0).toLocaleString('it-IT') + ' pagamenti');
+    setText('#detailSender', [row.senderType, row.senderId, row.pspName].filter(Boolean).join(' · '));
+    setText('#detailReceiver', [row.receiverOrganizationId, row.receiverOrganizationName].filter(Boolean).join(' · '));
+    setText('#detailFlowFile', row.flowSourceFileName);
+    setText('#detailPaymentFile', row.paymentSourceFileName);
+    setText('#detailReceiptOutcome', [row.receiptOutcome, row.receiptPaymentAmount == null ? '' : FormatPaymentAmount(row.receiptPaymentAmount)].filter(Boolean).join(' · '));
+    setText('#detailReceiptPaymentDate', FormatPaymentDate(row.receiptPaymentDateTime, true));
+    setText('#detailNoticeNumber', row.noticeNumber);
+    setText('#detailReceiptDebtor', [row.debtorFullName, row.debtorIdentifierValue, row.debtorCountry].filter(Boolean).join(' · '));
+    setText('#detailOriginalIban', row.receiptOriginalCreditIban);
+    setText('#detailReceiptFile', row.receiptSourceFileName);
+
+    const transfers = Array.isArray(row.receiptTransfers) ? row.receiptTransfers : [];
+    $('#detailTransfers').html(transfers.length ? transfers.map(function (transfer, transferIndex) {
+        return "<article><header><span>Trasferimento " + (transferIndex + 1) + "</span><strong>" + FormatPaymentAmount(transfer.transferAmount) + "</strong></header>" +
+            "<dl><div><dt>ID</dt><dd>" + EncodePaymentHtml(transfer.idTransfer || '-') + "</dd></div>" +
+            "<div><dt>Beneficiario</dt><dd>" + EncodePaymentHtml(transfer.companyName || '-') + "</dd></div>" +
+            "<div><dt>Codice fiscale ente</dt><dd>" + EncodePaymentHtml(transfer.fiscalCodePa || '-') + "</dd></div>" +
+            "<div><dt>IBAN</dt><dd>" + EncodePaymentHtml(transfer.iban || '-') + "</dd></div>" +
+            "<div class='wide'><dt>Causale</dt><dd>" + EncodePaymentHtml(transfer.remittanceInformation || '-') + "</dd></div></dl></article>";
+    }).join('') : '<p>Nessun trasferimento RT disponibile.</p>');
+
     const paid = row.paid === true;
     $('#detailStatus')
-        .attr('class', 'payment-status ' + (paid ? 'payment-status--paid' : 'payment-status--unpaid'))
-        .html(paid ? "<i class='bx bx-check-circle'></i>Pagato" : "<i class='bx bx-time-five'></i>Non pagato");
+        .attr('class', paid ? 'paid' : '')
+        .text(paid ? 'PAGATO' : 'NON PAGATO');
+    $('#detailReconciliation')
+        .attr('class', row.fdr ? 'reconciled' : '')
+        .text(row.fdr ? 'RICONCILIATO FDR' : (row.receiptId ? 'RICEVUTA RT ACQUISITA' : 'FDR NON ACQUISITO'));
     bootstrap.Modal.getOrCreateInstance(document.getElementById('installmentDetailModal')).show();
 }
 

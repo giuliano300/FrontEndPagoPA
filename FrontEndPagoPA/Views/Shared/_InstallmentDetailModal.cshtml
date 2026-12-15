@@ -1,40 +1,104 @@
-<div class="modal fade" id="installmentDetailModal" tabindex="-1" aria-labelledby="installmentDetailModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-lg">
-        <div class="modal-content record-detail-modal">
-            <div class="record-detail-modal__header">
-                <div class="record-detail-modal__heading">
-                    <span class="record-detail-modal__icon" aria-hidden="true"><i class='bx bx-receipt'></i></span>
-                    <div>
-                        <span class="record-detail-modal__eyebrow">Posizione debitoria</span>
-                        <h5 id="installmentDetailModalLabel">Dettaglio richiesta</h5>
+<div class="modal fade payment-drawer" id="installmentDetailModal" tabindex="-1" aria-labelledby="installmentDetailModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable">
+        <div class="modal-content">
+            <header class="payment-drawer__header">
+                <div>
+                    <span>CONTROLLO COMPLETO PAGAMENTO</span>
+                    <h2 id="detailIuv">—</h2>
+                    <div class="payment-drawer__statuses">
+                        <b id="detailStatus">—</b>
+                        <b id="detailReconciliation">—</b>
                     </div>
                 </div>
-                <button type="button" class="record-detail-modal__close" data-bs-dismiss="modal" aria-label="Chiudi">
-                    <i class='bx bx-x'></i>
-                </button>
-            </div>
-            <div class="modal-body record-detail-modal__body">
-                <div class="record-detail-modal__summary">
-                    <div><span>IUV</span><strong id="detailIuv">-</strong></div>
-                    <span id="detailStatus" class="payment-status">-</span>
-                </div>
-                <dl class="record-detail-grid">
-                    <div><dt>ID richiesta</dt><dd id="detailId">-</dd></div>
-                    <div><dt>Tipologia</dt><dd id="detailType">-</dd></div>
-                    <div><dt>IUR</dt><dd id="detailIur">-</dd></div>
-                    <div><dt>Banca / PSP</dt><dd id="detailPsp">-</dd></div>
-                    <div><dt>Nominativo</dt><dd id="detailPayer">-</dd></div>
-                    <div><dt>Codice fiscale</dt><dd id="detailFiscalCode">-</dd></div>
-                    <div><dt>Importo</dt><dd id="detailAmount">-</dd></div>
-                    <div><dt>Rata</dt><dd id="detailInstallment">-</dd></div>
-                    <div><dt>Scadenza</dt><dd id="detailExpiration">-</dd></div>
-                    <div><dt>Data pagamento</dt><dd id="detailPaymentDate">-</dd></div>
-                    <div class="record-detail-grid__wide"><dt>Descrizione</dt><dd id="detailDescription">-</dd></div>
-                    <div class="record-detail-grid__wide record-detail-message"><dt>Messaggio</dt><dd id="detailMessage">-</dd></div>
-                </dl>
-            </div>
-            <div class="modal-footer record-detail-modal__footer">
-                <button type="button" data-bs-dismiss="modal">Chiudi</button>
+                <button type="button" data-bs-dismiss="modal" aria-label="Chiudi"><i class='bx bx-x'></i></button>
+            </header>
+
+            <div class="modal-body payment-drawer__body">
+                <section class="payment-identity-card">
+                    <span>IDENTIFICATIVI PER IL RISCONTRO</span>
+                    <div>
+                        <article><small>IUV</small><strong id="detailIdentityIuv">—</strong></article>
+                        <article><small>IUR</small><strong id="detailIur">—</strong></article>
+                        <article><small>RECEIPT ID</small><strong id="detailReceiptId">—</strong></article>
+                        <article><small>REQUEST ID</small><strong id="detailRequestId">—</strong></article>
+                        <article><small>FDR</small><strong id="detailFdr">—</strong></article>
+                        <article><small>REGOLAMENTO</small><strong id="detailRegulation">—</strong></article>
+                    </div>
+                </section>
+
+                <section class="payment-detail-section">
+                    <h3><i class='bx bx-user'></i> Posizione e pagatore</h3>
+                    <dl>
+                        <div><dt>Nominativo</dt><dd id="detailPayer">—</dd></div>
+                        <div><dt>Codice fiscale</dt><dd id="detailFiscalCode">—</dd></div>
+                        <div><dt>Tipo identificativo</dt><dd id="detailPayerType">—</dd></div>
+                        <div><dt>Indirizzo</dt><dd id="detailAddress">—</dd></div>
+                        <div><dt>Posizione debitoria</dt><dd id="detailDebtPosition">—</dd></div>
+                        <div><dt>Operazione</dt><dd id="detailOperation">—</dd></div>
+                        <div><dt>Codice avviso</dt><dd id="detailNoticeCode">—</dd></div>
+                        <div><dt>Descrizione</dt><dd id="detailDescription">—</dd></div>
+                    </dl>
+                </section>
+
+                <section class="payment-detail-section">
+                    <h3><i class='bx bx-euro'></i> Importi e date</h3>
+                    <dl>
+                        <div><dt>Importo rata</dt><dd id="detailAmount">—</dd></div>
+                        <div><dt>Rata</dt><dd id="detailInstallment">—</dd></div>
+                        <div><dt>Scadenza</dt><dd id="detailExpiration">—</dd></div>
+                        <div><dt>Data pagamento</dt><dd id="detailPaymentDate">—</dd></div>
+                        <div><dt>Importo rendicontato</dt><dd id="detailRendicontationAmount">—</dd></div>
+                        <div><dt>Data rendicontazione</dt><dd id="detailRendicontationDate">—</dd></div>
+                        <div><dt>ID trasferimento</dt><dd id="detailTransferId">—</dd></div>
+                        <div><dt>Stato pagamento FDR</dt><dd id="detailPayStatus">—</dd></div>
+                    </dl>
+                </section>
+
+                <section class="payment-detail-section payment-detail-section--bank">
+                    <h3><i class='bx bxs-bank'></i> Banca e PSP</h3>
+                    <dl>
+                        <div><dt>Banca / PSP</dt><dd id="detailPsp">—</dd></div>
+                        <div><dt>PSP ID</dt><dd id="detailPspId">—</dd></div>
+                        <div><dt>Broker PSP</dt><dd id="detailPspBroker">—</dd></div>
+                        <div><dt>Canale</dt><dd id="detailChannel">—</dd></div>
+                        <div><dt>BIC banca riversante</dt><dd id="detailBic">—</dd></div>
+                        <div><dt>PSP da ricevuta RT</dt><dd id="detailReceiptPsp">—</dd></div>
+                        <div><dt>Metodo pagamento</dt><dd id="detailPaymentMethod">—</dd></div>
+                        <div><dt>Commissione</dt><dd id="detailFee">—</dd></div>
+                    </dl>
+                </section>
+
+                <section class="payment-detail-section">
+                    <h3><i class='bx bx-git-branch'></i> Flusso di rendicontazione FDR</h3>
+                    <dl>
+                        <div><dt>FDR / revisione / stato</dt><dd id="detailFdrStatus">—</dd></div>
+                        <div><dt>Data FDR</dt><dd id="detailFdrDate">—</dd></div>
+                        <div><dt>Regolamento</dt><dd id="detailRegulationDetail">—</dd></div>
+                        <div><dt>Totale flusso</dt><dd id="detailFlowTotal">—</dd></div>
+                        <div><dt>Mittente</dt><dd id="detailSender">—</dd></div>
+                        <div><dt>Destinatario</dt><dd id="detailReceiver">—</dd></div>
+                        <div><dt>File flusso</dt><dd id="detailFlowFile">—</dd></div>
+                        <div><dt>File pagina pagamenti</dt><dd id="detailPaymentFile">—</dd></div>
+                    </dl>
+                </section>
+
+                <section class="payment-detail-section">
+                    <h3><i class='bx bx-receipt'></i> Ricevuta RT</h3>
+                    <dl>
+                        <div><dt>Esito / importo</dt><dd id="detailReceiptOutcome">—</dd></div>
+                        <div><dt>Data pagamento RT</dt><dd id="detailReceiptPaymentDate">—</dd></div>
+                        <div><dt>Numero avviso</dt><dd id="detailNoticeNumber">—</dd></div>
+                        <div><dt>Debitore RT</dt><dd id="detailReceiptDebtor">—</dd></div>
+                        <div><dt>IBAN originale</dt><dd id="detailOriginalIban">—</dd></div>
+                        <div><dt>File ricevuta</dt><dd id="detailReceiptFile">—</dd></div>
+                    </dl>
+                    <div id="detailTransfers" class="payment-transfers"></div>
+                </section>
+
+                <section class="payment-detail-section" id="detailMessageSection">
+                    <h3><i class='bx bx-message-square-detail'></i> Note tecniche</h3>
+                    <p id="detailMessage">—</p>
+                </section>
             </div>
         </div>
     </div>

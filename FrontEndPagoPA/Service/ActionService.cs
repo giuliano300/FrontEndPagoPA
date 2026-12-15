@@ -54,6 +54,15 @@ namespace FrontEndPagoPA.Service
             });
         }
 
+        public async Task<ResponseDto> GetRendicontationSummary()
+        {
+            return await _baseService.SendAsync(new RequestDto()
+            {
+                ApiType = ApiType.GET,
+                Url = apiPagoPABase + "/api/installment/rendicontation-summary"
+            }, withBearer: true);
+        }
+
         public async Task<ResponseDto> GetIUV(string userId, bool? worked, string? today, string append = "")
         {
             var queryString = $"?userId={userId}&worked={worked}&today={today}{append}";

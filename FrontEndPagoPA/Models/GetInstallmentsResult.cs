@@ -1,22 +1,127 @@
-﻿using System.ComponentModel.DataAnnotations.Schema;
-
 namespace FrontEndPagoPA.Models
 {
     public partial class GetInstallmentsResult
     {
         public int id { get; set; }
+        public int? debtPositionId { get; set; }
+        public int? operationId { get; set; }
+        public string? operationCode { get; set; }
+        public string? operationTitle { get; set; }
+        public DateTime? operationInsertDate { get; set; }
+        public string? creditorUserId { get; set; }
         public string? anagraficaPagatore { get; set; }
         public string? codiceIdentificativoUnivocoPagatore { get; set; }
-        public string? iuv { get; set; }
+        public string? tipoIdentificativoUnivocoPagatore { get; set; }
+        public string? indirizzoPagatore { get; set; }
+        public string? capPagatore { get; set; }
+        public string? comunePagatore { get; set; }
+        public string? provinciaPagatore { get; set; }
+        public string? codiceAvviso { get; set; }
+        public string? installmentTitle { get; set; }
+        public DateTime? installmentInsertDate { get; set; }
+        public DateTime? billExpirationDate { get; set; }
         public decimal? price { get; set; }
         public bool? valid { get; set; }
         public bool worked { get; set; }
+        public bool? payable { get; set; }
+        public bool? paid { get; set; }
+        public bool? resendRequested { get; set; }
+        public DateTime? resendRequestedAt { get; set; }
         public int numeroRata { get; set; }
         public DateTime expirationDate { get; set; }
         public DateTime? paymentDate { get; set; }
-        public bool? paid { get; set; }
         public int operationTypeId { get; set; }
-        public string description { get; set; }
+        public string? description { get; set; }
         public string? message { get; set; }
+        public string? debtPositionTitle { get; set; }
+        public DateTime? debtPositionInsertDate { get; set; }
+        public decimal? totalDue { get; set; }
+        public int? totalInstallments { get; set; }
+        public string? sourceDebtFileName { get; set; }
+        public bool? bulletin { get; set; }
+        public string? iuv { get; set; }
+        public string? iur { get; set; }
+        public long? idTransfer { get; set; }
+        public long? paymentIndex { get; set; }
+        public string? payStatus { get; set; }
+        public decimal? rendicontationPay { get; set; }
+        public DateTimeOffset? rendicontationPayDate { get; set; }
+        public DateTimeOffset? paymentImportedAt { get; set; }
+        public string? fdr { get; set; }
+        public long? fdrRevision { get; set; }
+        public string? fdrStatus { get; set; }
+        public DateTimeOffset? fdrDate { get; set; }
+        public string? regulation { get; set; }
+        public DateTime? regulationDate { get; set; }
+        public string? bicCodePouringBank { get; set; }
+        public string? pspName { get; set; }
+        public string? pspId { get; set; }
+        public string? flowSourceFileName { get; set; }
+        public string? paymentSourceFileName { get; set; }
+        public long? paymentPageCount { get; set; }
+        public long? paymentPageNumber { get; set; }
+        public long? paymentPageSize { get; set; }
+        public long? paymentTotPage { get; set; }
+        public DateTimeOffset? paymentPageImportedAt { get; set; }
+        public DateTimeOffset? fdrCreated { get; set; }
+        public DateTimeOffset? fdrUpdated { get; set; }
+        public DateTimeOffset? fdrPublished { get; set; }
+        public decimal? sumPayments { get; set; }
+        public long? totPayments { get; set; }
+        public decimal? computedSumPayments { get; set; }
+        public long? computedTotPayments { get; set; }
+        public string? senderId { get; set; }
+        public string? senderPspBrokerId { get; set; }
+        public string? senderChannelId { get; set; }
+        public string? senderType { get; set; }
+        public string? receiverId { get; set; }
+        public string? receiverOrganizationId { get; set; }
+        public string? receiverOrganizationName { get; set; }
+        public DateTimeOffset? flowImportedAt { get; set; }
+        public string? receiptId { get; set; }
+        public string? noticeNumber { get; set; }
+        public string? receiptFiscalCode { get; set; }
+        public string? receiptOutcome { get; set; }
+        public decimal? receiptPaymentAmount { get; set; }
+        public string? receiptDescription { get; set; }
+        public string? receiptCompanyName { get; set; }
+        public string? receiptOfficeName { get; set; }
+        public string? debtorIdentifierType { get; set; }
+        public string? debtorIdentifierValue { get; set; }
+        public string? debtorFullName { get; set; }
+        public string? debtorCountry { get; set; }
+        public string? receiptPspId { get; set; }
+        public string? receiptPspFiscalCode { get; set; }
+        public string? receiptPspVatNumber { get; set; }
+        public string? receiptPspCompanyName { get; set; }
+        public string? receiptChannelId { get; set; }
+        public string? receiptChannelDescription { get; set; }
+        public string? receiptPaymentMethod { get; set; }
+        public decimal? receiptFee { get; set; }
+        public DateTimeOffset? receiptPaymentDateTime { get; set; }
+        public DateTime? receiptApplicationDate { get; set; }
+        public DateTime? receiptTransferDate { get; set; }
+        public string? receiptRequestId { get; set; }
+        public string? receiptAuthenticationSubject { get; set; }
+        public DateTime? receiptExecutionDate { get; set; }
+        public decimal? receiptOriginalTotalAmount { get; set; }
+        public string? receiptPaymentType { get; set; }
+        public string? receiptOriginalCreditIban { get; set; }
+        public decimal? receiptOriginalSingleAmount { get; set; }
+        public string? receiptSourceFileName { get; set; }
+        public DateTimeOffset? receiptPreparedAt { get; set; }
+        public DateTimeOffset? receiptImportedAt { get; set; }
+        public List<RendicontationReceiptTransferResult> receiptTransfers { get; set; } = new();
+    }
+
+    public sealed class RendicontationReceiptTransferResult
+    {
+        public long idTransfer { get; set; }
+        public decimal transferAmount { get; set; }
+        public string? fiscalCodePa { get; set; }
+        public string? companyName { get; set; }
+        public string? iban { get; set; }
+        public string? remittanceInformation { get; set; }
+        public string? transferCategory { get; set; }
     }
 }

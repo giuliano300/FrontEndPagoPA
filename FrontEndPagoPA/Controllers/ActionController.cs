@@ -119,7 +119,7 @@ namespace FrontEndPagoPA.Controllers
             return Json(new { IsSuccess = true, Result = results, Count = results.Count });
         }
 
-        public async Task<string> GetRendicontazionePagamenti(int page = 1, int itemsPerPage = 100, bool paid = true, string nominativo = "", string dataInizio = "", string dataFine = "", string iuv = "", string iur = "", string psp = "", string search = "", string codiceFiscale = "", string importoMin = "", string importoMax = "")
+        public async Task<string> GetRendicontazionePagamenti(int page = 1, int itemsPerPage = 100, bool? paid = true, string status = "", string nominativo = "", string dataInizio = "", string dataFine = "", string iuv = "", string iur = "", string psp = "", string search = "", string codiceFiscale = "", string importoMin = "", string importoMax = "")
         {
             Globals g = new(_tokenProvider);
             TokenDto token;
@@ -128,6 +128,9 @@ namespace FrontEndPagoPA.Controllers
             var dataI = new DateTime();
             var dataF = new DateTime();
             string append = "";
+
+            if (!string.IsNullOrWhiteSpace(status))
+                append += "&status=" + Uri.EscapeDataString(status.Trim());
 
             if (nominativo != "" && nominativo != null)
                 append += "&nominativo=" + nominativo;
@@ -167,13 +170,23 @@ namespace FrontEndPagoPA.Controllers
                 today = "";
             }
 
-            ResponseDto? response = await _actionService.GetInstallmentsAsync(token.sub, true, today, paid, true, page, itemsPerPage, append);
+            var issuedView = string.Equals(status, "issued", StringComparison.OrdinalIgnoreCase);
+            ResponseDto? response = await _actionService.GetInstallmentsAsync(token.sub, issuedView ? null : true, today, paid, issuedView ? null : true, page, itemsPerPage, append);
 
             if (response is not null && response.IsSuccess)
                 _cache.Set("rendicontazionePagamenti", JsonConvert.DeserializeObject<List<GetRendicontazioniResult>>(Convert.ToString(response.Result)!)!);
             else
                 _logger.Error(response?.Message);
 
+            return JsonConvert.SerializeObject(response);
+        }
+
+        [HttpGet]
+        public async Task<string> GetRendicontazioneSummary()
+        {
+            var response = await _actionService.GetRendicontationSummary();
+            if (!response.IsSuccess)
+                _logger.Error(response.Message);
             return JsonConvert.SerializeObject(response);
         }
 
@@ -713,22 +726,43 @@ namespace FrontEndPagoPA.Controllers
 
         public static void WriteCSVRendicontazione(List<GetInstallmentsResult> items, string filename)
         {
-            var csv = "IUV;Codice Fiscale Debitore;Nominativo;Tipologia;Importo;Rata;Data Scadenza;Pagato;Data Pagamento\n";
+            var properties = typeof(GetInstallmentsResult).GetProperties()
+                .Where(property => property.Name != nameof(GetInstallmentsResult.receiptTransfers))
+                .ToArray();
+            var csv = new StringBuilder();
+            csv.AppendLine(string.Join(';', properties.Select(property => CsvCell(property.Name))
+                .Append(CsvCell("receiptTransfers"))));
+
             foreach (var item in items)
             {
-                csv +=
-                    item.iuv + ";" +
-                    item.codiceIdentificativoUnivocoPagatore + ";" +
-                    item.anagraficaPagatore + ";" +
-                    GetOperationTypeString(item.operationTypeId) + ";" +
-                    string.Format("{0:0.00} €", item.price) + ";" +
-                    (item.numeroRata == 0 ? "Rata unica" : item.numeroRata.ToString()) + ";" +
-                    ' ' + item.expirationDate.ToString("dd/MM/yyyy") + ";" +
-                    (item.paid == true ? "SI" : "NO") + ";" +
-                    (item.paymentDate != null ? Convert.ToDateTime(item.paymentDate).ToString("dd/MM/yyyy") : "") +
-                    "\n";
+                var values = properties.Select(property => CsvCell(FormatCsvValue(property.GetValue(item)))).ToList();
+                var transfers = string.Join(" | ", item.receiptTransfers.Select(transfer =>
+                    $"idTransfer={transfer.idTransfer}; importo={transfer.transferAmount.ToString("0.00", CultureInfo.InvariantCulture)}; CF ente={transfer.fiscalCodePa}; beneficiario={transfer.companyName}; IBAN={transfer.iban}; causale={transfer.remittanceInformation}; categoria={transfer.transferCategory}"));
+                values.Add(CsvCell(transfers));
+                csv.AppendLine(string.Join(';', values));
             }
-            System.IO.File.WriteAllText(filename, csv.ToString(), Encoding.UTF8);
+
+            System.IO.File.WriteAllText(filename, csv.ToString(), new UTF8Encoding(true));
+        }
+
+        private static string FormatCsvValue(object? value) => value switch
+        {
+            null => string.Empty,
+            bool boolean => boolean ? "SI" : "NO",
+            DateTime date => date.ToString("dd/MM/yyyy HH:mm:ss", CultureInfo.InvariantCulture),
+            DateTimeOffset date => date.ToString("dd/MM/yyyy HH:mm:ss zzz", CultureInfo.InvariantCulture),
+            decimal number => number.ToString("0.00", CultureInfo.InvariantCulture),
+            double number => number.ToString(CultureInfo.InvariantCulture),
+            float number => number.ToString(CultureInfo.InvariantCulture),
+            _ => Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty
+        };
+
+        private static string CsvCell(string? value)
+        {
+            var safeValue = value ?? string.Empty;
+            if (safeValue.Length > 0 && "=+-@".Contains(safeValue[0]))
+                safeValue = "'" + safeValue;
+            return '"' + safeValue.Replace("\"", "\"\"") + '"';
         }
 
 
@@ -2185,6 +2219,7 @@ namespace FrontEndPagoPA.Controllers
                 string iur = fc["iur"]!;
                 string psp = fc["psp"]!;
                 string search = fc["search"]!;
+                string status = fc["status"]!;
                 string codiceFiscale = fc["codiceFiscale"]!;
                 string dataInizio = fc["dataInizio"]!;
                 string dataFine = fc["dataFine"]!;
@@ -2195,13 +2230,10 @@ namespace FrontEndPagoPA.Controllers
                 var dataF = new DateTime();
 
                 bool? paid = null;
-                if (fc["paid"].ToString() != "")
-                {
-                    if (fc["paid"]! == "SI")
-                        paid = true;
-                    else
-                        paid = false;
-                }
+                if (fc["paid"]! == "SI")
+                    paid = true;
+                else if (fc["paid"]! == "NO")
+                    paid = false;
 
                 if (dataInizio != "" && dataInizio != null)
                 {
@@ -2232,6 +2264,9 @@ namespace FrontEndPagoPA.Controllers
                 if (!string.IsNullOrWhiteSpace(search))
                     append += "&search=" + Uri.EscapeDataString(search.Trim());
 
+                if (!string.IsNullOrWhiteSpace(status))
+                    append += "&status=" + Uri.EscapeDataString(status.Trim());
+
                 if (codiceFiscale != null && codiceFiscale != "")
                     append += "&codiceFiscale=" + codiceFiscale;
 
@@ -2246,10 +2281,10 @@ namespace FrontEndPagoPA.Controllers
 
                 var response = await _actionService.GetInstallmentsAsync(
                     token.sub,
-                    true,
+                    string.Equals(status, "issued", StringComparison.OrdinalIgnoreCase) ? null : true,
                     today,
                     paid,
-                    true,
+                    string.Equals(status, "issued", StringComparison.OrdinalIgnoreCase) ? null : true,
                     1,
                     1_000_000_000,
                     append);
